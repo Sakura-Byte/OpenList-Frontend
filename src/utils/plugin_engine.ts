@@ -141,11 +141,6 @@ class PluginEngine {
     bus.on("pathname", (pathname: string) => {
       this.emitHook("router:pathname", { pathname })
     })
-
-    // Load active plugins asynchronously
-    this.loadActivePlugins().catch((err) => {
-      console.warn("[PluginEngine] Failed to load plugins:", err)
-    })
   }
 
   public async loadActivePlugins(): Promise<void> {

@@ -15,6 +15,7 @@ import { useRouter, useT } from "~/hooks"
 import {
   applyFallbackAnnouncementIfNeeded,
   ensurePublicChannelsLoaded,
+  getSettingBool,
   hydrateNoticesFromBootstrap,
   hydratePromotionsFromBootstrap,
   promotions,
@@ -27,6 +28,7 @@ import {
   bus,
   handleRespWithoutAuthAndNotify,
   initPluginEngine,
+  pluginEngine,
   r,
 } from "~/utils"
 import { getBootstrapData } from "~/utils/config"
@@ -141,6 +143,11 @@ const App: Component = () => {
             })(),
       ])
       await ensurePublicChannelsLoaded()
+      if (getSettingBool("plugins_enabled")) {
+        pluginEngine.loadActivePlugins().catch((err) => {
+          console.warn("[PluginEngine] Failed to load plugins:", err)
+        })
+      }
     } finally {
       setLoading(false)
     }
