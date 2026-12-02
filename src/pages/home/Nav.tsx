@@ -1,5 +1,5 @@
 import { Link } from "@solidjs/router"
-import { For, Show, createMemo } from "solid-js"
+import { For, Show, createEffect, createMemo } from "solid-js"
 import { usePath, useRouter, useT, useUtil } from "~/hooks"
 import { State, objStore } from "~/store"
 import { encodePath, getFileSize, joinBase } from "~/utils"
@@ -9,6 +9,7 @@ export const Nav = () => {
   const { isHide } = useUtil()
   const t = useT()
   const { setPathAs } = usePath()
+  let pathEl: HTMLDivElement | undefined
 
   const paths = createMemo(() => {
     if (!isShare()) {
@@ -16,6 +17,15 @@ export const Nav = () => {
     }
     const p = pathname().split("/").filter(Boolean)
     return [`@s/${p[1] ?? ""}`, ...p.slice(2)]
+  })
+
+  createEffect(() => {
+    paths()
+    queueMicrotask(() => {
+      if (pathEl) {
+        pathEl.scrollLeft = pathEl.scrollWidth
+      }
+    })
   })
 
   const visibleObjs = createMemo(() =>
@@ -34,7 +44,7 @@ export const Nav = () => {
 
   return (
     <nav class="ol-crumbs nav" aria-label={t("home.nav_aria")}>
-      <div class="ol-crumbs__path">
+      <div class="ol-crumbs__path" ref={pathEl}>
         <For each={paths()}>
           {(name, i) => {
             const isLast = createMemo(() => i() === paths().length - 1)

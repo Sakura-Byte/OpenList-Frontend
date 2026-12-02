@@ -141,6 +141,7 @@ export const ListTitle = (props: {
           {reverse() ? <IArrowDown size={12} /> : <IArrowUp size={12} />}
         </Show>
       </button>
+      <span class="ol-col-mobile-more" aria-hidden="true" />
     </div>
   )
 }

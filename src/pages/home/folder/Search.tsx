@@ -5,11 +5,10 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  on,
   onCleanup,
 } from "solid-js"
 import { Portal } from "solid-js/web"
-import { FileIcon, ISearch, fileKind } from "~/components/icons-tb"
+import { FileIcon, IClose, ISearch, fileKind } from "~/components/icons-tb"
 import { usePath, useRouter, useT, useUtil } from "~/hooks"
 import { getSetting, me, objStore, password } from "~/store"
 import { SearchNode } from "~/types"
@@ -28,15 +27,34 @@ type ScopeIndex = 0 | 1 | 2
 const SCOPES = ["all", "folder", "file"] as const
 
 function highlightName(text: string, query: string) {
-  const q = query.trim()
-  if (!q) return [{ t: text, m: false }]
-  const idx = text.toLowerCase().indexOf(q.toLowerCase())
-  if (idx < 0) return [{ t: text, m: false }]
-  return [
-    { t: text.slice(0, idx), m: false },
-    { t: text.slice(idx, idx + q.length), m: true },
-    { t: text.slice(idx + q.length), m: false },
-  ].filter((seg) => seg.t.length > 0)
+  const rawTerms = query
+    .trim()
+    .split(/\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (rawTerms.length === 0) return [{ t: text, m: false }]
+
+  const seen = new Set<string>()
+  const uniqueTerms: string[] = []
+  for (const term of rawTerms) {
+    const key = term.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      uniqueTerms.push(term)
+    }
+  }
+  uniqueTerms.sort((a, b) => b.length - a.length)
+  const escaped = uniqueTerms.map((term) =>
+    term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  )
+  const regex = new RegExp(`(${escaped.join("|")})`, "gi")
+  const parts = text.split(regex)
+  return parts
+    .filter((part) => part.length > 0)
+    .map((part) => ({
+      t: part,
+      m: seen.has(part.toLowerCase()),
+    }))
 }
 
 const Search = () => {
@@ -49,30 +67,48 @@ const Search = () => {
 
   const [open, setOpen] = createSignal(false)
   const [keywords, setKeywords] = createSignal("")
+  const [submittedQuery, setSubmittedQuery] = createSignal("")
   const [scope, setScope] = createSignal<ScopeIndex>(0)
   const [active, setActive] = createSignal(0)
   const [remoteResults, setRemoteResults] = createSignal<SearchNode[]>([])
+  const [page, setPage] = createSignal(1)
+  const [total, setTotal] = createSignal(0)
   const [loading, setLoading] = createSignal(false)
+  const [loadingMore, setLoadingMore] = createSignal(false)
+  const [errorMsg, setErrorMsg] = createSignal<string | null>(null)
+  const [errorIsRateLimit, setErrorIsRateLimit] = createSignal(false)
 
   let inputEl: HTMLInputElement | undefined
   let listEl: HTMLDivElement | undefined
-  let debounceTimer: number | undefined
   let abortController: AbortController | undefined
+  let composing = false
 
   const searchEnabled = createMemo(
     () => getSetting("search_index") !== "none" || objStore.search_available,
   )
 
-  // Local instant suggestions from current folder when input is empty
+  const trimmedKeywords = createMemo(() => keywords().trim())
+  const isSubmittedView = createMemo(
+    () => Boolean(trimmedKeywords()) && trimmedKeywords() === submittedQuery(),
+  )
+
+  // Local instant suggestions / filtering from current folder (zero DB queries)
   const localSuggestions = createMemo<SearchNode[]>(() => {
-    if (keywords().trim()) return []
+    const q = trimmedKeywords()
+    if (q && isSubmittedView()) return []
     const curParent = pathname()
+    const tokens = q ? q.toLowerCase().split(/\s+/).filter(Boolean) : []
     return objStore.objs
       .filter((o) => !isHide(o))
       .filter((o) =>
         scope() === 0 ? true : scope() === 1 ? o.is_dir : !o.is_dir,
       )
-      .slice(0, 12)
+      .filter((o) => {
+        if (tokens.length === 0) return true
+        const lower = o.name.toLowerCase()
+        return tokens.every((tok) => lower.includes(tok))
+      })
+      .slice(0, tokens.length > 0 ? 20 : 12)
       .map((o) => ({
         parent: curParent,
         name: o.name,
@@ -84,14 +120,24 @@ const Search = () => {
   })
 
   const displayResults = createMemo(() =>
-    keywords().trim() ? remoteResults() : localSuggestions(),
+    isSubmittedView() ? remoteResults() : localSuggestions(),
   )
 
   const cancelInFlight = () => {
-    window.clearTimeout(debounceTimer)
     abortController?.abort()
     abortController = undefined
     setLoading(false)
+    setLoadingMore(false)
+  }
+
+  const resetRemoteState = () => {
+    setSubmittedQuery("")
+    setRemoteResults([])
+    setPage(1)
+    setTotal(0)
+    setErrorMsg(null)
+    setErrorIsRateLimit(false)
+    setActive(0)
   }
 
   const close = () => {
@@ -140,17 +186,34 @@ const Search = () => {
     })
   })
 
-  const runSearch = async (kw: string, sc: ScopeIndex) => {
+  const runSearch = async (
+    kw: string,
+    sc: ScopeIndex,
+    targetPage = 1,
+    append = false,
+  ) => {
     const trimmed = kw.trim()
     if (!trimmed || !searchEnabled()) {
-      setRemoteResults([])
+      resetRemoteState()
       setLoading(false)
+      setLoadingMore(false)
       return
     }
     abortController?.abort()
     const controller = new AbortController()
     abortController = controller
-    setLoading(true)
+    setSubmittedQuery(trimmed)
+    setErrorMsg(null)
+    setErrorIsRateLimit(false)
+    if (append) {
+      setLoadingMore(true)
+    } else {
+      setLoading(true)
+      setRemoteResults([])
+      setTotal(0)
+      setPage(1)
+      setActive(0)
+    }
 
     try {
       const resp = await fsSearch(
@@ -158,11 +221,11 @@ const Search = () => {
         trimmed,
         password(),
         sc,
-        1,
+        targetPage,
         pageSize,
         controller.signal,
       )
-      if (controller.signal.aborted) return
+      if (controller.signal.aborted || resp.code === -1) return
       handleRespWithoutNotify(
         resp,
         (data) => {
@@ -177,52 +240,73 @@ const Search = () => {
             }
             node.path = encodePath(pathJoin(node.parent, node.name))
           })
-          setRemoteResults(content)
-          setActive(0)
+          setTotal(typeof data.total === "number" ? data.total : content.length)
+          setPage(targetPage)
+          if (append) {
+            setRemoteResults((prev) => [...prev, ...content])
+          } else {
+            setRemoteResults(content)
+            setActive(0)
+          }
         },
-        () => {
-          setRemoteResults([])
+        (msg, code) => {
+          if (code === -1) return
+          if (code === 429) {
+            setErrorIsRateLimit(true)
+            setErrorMsg(t("home.search.rate_limited"))
+          } else {
+            setErrorIsRateLimit(false)
+            setErrorMsg(
+              t("home.search.failed", { msg: msg || String(code ?? "") }),
+            )
+          }
+          if (!append) {
+            setRemoteResults([])
+            setTotal(0)
+          }
         },
       )
     } catch {
-      /* aborted or network error */
+      if (!controller.signal.aborted && !append) {
+        setErrorMsg(t("home.search.failed", { msg: "Network error" }))
+      }
     } finally {
       if (abortController === controller) {
         setLoading(false)
+        setLoadingMore(false)
       }
     }
   }
 
-  createEffect(
-    on(
-      [keywords, scope, open],
-      ([kw, sc, isOpen]) => {
-        window.clearTimeout(debounceTimer)
-        if (!isOpen) return
-        if (!kw.trim()) {
-          abortController?.abort()
-          setLoading(false)
-          setRemoteResults([])
-          setActive(0)
-          return
-        }
-        if (!searchEnabled()) {
-          setRemoteResults([])
-          return
-        }
-        debounceTimer = window.setTimeout(() => {
-          runSearch(kw, sc)
-        }, 250)
-      },
-      { defer: true },
-    ),
-  )
+  const submitSearch = () => {
+    void runSearch(keywords(), scope(), 1, false)
+  }
+
+  const loadMore = () => {
+    if (
+      loading() ||
+      loadingMore() ||
+      !isSubmittedView() ||
+      remoteResults().length >= total()
+    ) {
+      return
+    }
+    void runSearch(submittedQuery(), scope(), page() + 1, true)
+  }
+
+  const switchScope = (next: ScopeIndex) => {
+    setScope(next)
+    setActive(0)
+    if (isSubmittedView() && searchEnabled()) {
+      void runSearch(submittedQuery(), next, 1, false)
+    }
+  }
 
   const selectNode = (node?: SearchNode) => {
     if (!node) return
     setPathAs(node.path, node.is_dir)
     close()
-    to(keywords().trim() ? `${node.path}?from=search` : node.path)
+    to(isSubmittedView() ? `${node.path}?from=search` : node.path)
   }
 
   const onInputKeyDown = (e: KeyboardEvent) => {
@@ -235,17 +319,18 @@ const Search = () => {
       e.preventDefault()
       setActive((i) => (n ? (i - 1 + n) % n : 0))
     } else if (e.key === "Enter") {
+      if (e.isComposing || composing) return
       e.preventDefault()
-      if (n > 0) {
+      const q = trimmedKeywords()
+      if (q && (!isSubmittedView() || errorMsg()) && searchEnabled()) {
+        submitSearch()
+      } else if ((isSubmittedView() || !q) && n > 0) {
         selectNode(list[active()])
-      } else if (keywords().trim() && searchEnabled()) {
-        window.clearTimeout(debounceTimer)
-        runSearch(keywords(), scope())
       }
     } else if (e.key === "Tab") {
       e.preventDefault()
       const next = ((scope() + (e.shiftKey ? 2 : 1)) % 3) as ScopeIndex
-      setScope(next)
+      switchScope(next)
     }
   }
 
@@ -270,51 +355,147 @@ const Search = () => {
             aria-modal="true"
             aria-label={t("home.search.search")}
           >
-            <div class="ol-palette__input">
+            <form
+              class="ol-palette__input"
+              onSubmit={(e) => {
+                e.preventDefault()
+                submitSearch()
+              }}
+            >
               <ISearch size={18} />
               <input
                 ref={inputEl}
                 id="search-input"
+                type="search"
+                enterkeyhint="search"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck={false}
                 value={keywords()}
-                placeholder={t("home.search.search")}
-                onInput={(e) => setKeywords(e.currentTarget.value)}
+                placeholder={t("home.search.placeholder")}
+                onCompositionStart={() => {
+                  composing = true
+                }}
+                onCompositionEnd={() => {
+                  composing = false
+                }}
+                onInput={(e) => {
+                  const val = e.currentTarget.value
+                  setKeywords(val)
+                  setActive(0)
+                  if (!val.trim()) {
+                    cancelInFlight()
+                    resetRemoteState()
+                  }
+                }}
                 onKeyDown={onInputKeyDown}
               />
+              <Show when={keywords().length > 0}>
+                <button
+                  type="button"
+                  class="ol-icon-btn ol-palette__clear"
+                  title={t("home.search.clear")}
+                  aria-label={t("home.search.clear")}
+                  onClick={() => {
+                    cancelInFlight()
+                    setKeywords("")
+                    resetRemoteState()
+                    inputEl?.focus()
+                  }}
+                >
+                  <IClose size={16} />
+                </button>
+              </Show>
+              <Show when={searchEnabled()}>
+                <button
+                  type="submit"
+                  class="ol-btn ol-btn--primary ol-palette__submit"
+                  disabled={!trimmedKeywords() || loading()}
+                >
+                  {t("home.search.submit")}
+                </button>
+              </Show>
               <button
                 type="button"
-                class="ol-kbd"
-                style={{ cursor: "pointer", background: "transparent" }}
+                class="ol-icon-btn ol-palette__close"
+                title={`${t("home.search.close")} (Esc)`}
+                aria-label={t("home.search.close")}
                 onClick={close}
               >
-                Esc
+                <IClose size={18} />
               </button>
-            </div>
+            </form>
 
-            <div class="ol-palette__scopes" role="group">
-              <For each={SCOPES}>
-                {(sc, idx) => (
-                  <button
-                    type="button"
-                    class="ol-scope"
-                    aria-pressed={scope() === idx()}
-                    onClick={() => {
-                      setScope(idx() as ScopeIndex)
-                      inputEl?.focus()
-                    }}
-                  >
-                    {t(`home.search.scopes.${sc}`)}
-                  </button>
-                )}
-              </For>
+            <div class="ol-palette__scopes">
+              <div class="ol-palette__scope-group" role="group">
+                <For each={SCOPES}>
+                  {(sc, idx) => (
+                    <button
+                      type="button"
+                      class="ol-scope"
+                      aria-pressed={scope() === idx()}
+                      onClick={() => {
+                        switchScope(idx() as ScopeIndex)
+                        inputEl?.focus()
+                      }}
+                    >
+                      {t(`home.search.scopes.${sc}`)}
+                    </button>
+                  )}
+                </For>
+              </div>
+              <Show
+                when={
+                  isSubmittedView() && !loading() && !errorMsg() && total() > 0
+                }
+              >
+                <span class="ol-palette__count ol-tabular">
+                  {t("home.search.total_count", { count: String(total()) })}
+                </span>
+              </Show>
             </div>
 
             <div class="ol-palette__list" role="listbox" ref={listEl}>
               <Show
-                when={!keywords().trim() || searchEnabled()}
+                when={!trimmedKeywords() || searchEnabled()}
                 fallback={
                   <div class="ol-empty">{t("home.search.disabled_hint")}</div>
                 }
               >
+                <Show when={errorMsg()}>
+                  <div
+                    class="ol-palette__error"
+                    data-rate-limit={errorIsRateLimit()}
+                    role="alert"
+                  >
+                    <span>{errorMsg()}</span>
+                    <button type="button" class="ol-btn" onClick={submitSearch}>
+                      {t("home.search.submit")}
+                    </button>
+                  </div>
+                </Show>
+
+                <Show
+                  when={
+                    trimmedKeywords() && !isSubmittedView() && searchEnabled()
+                  }
+                >
+                  <button
+                    type="button"
+                    class="ol-palette__prompt"
+                    onClick={submitSearch}
+                  >
+                    <ISearch size={15} />
+                    <span>{t("home.search.press_enter_hint")}</span>
+                  </button>
+                  <Show when={localSuggestions().length > 0}>
+                    <div class="ol-palette__section-label">
+                      {t("home.search.local_matches")}
+                    </div>
+                  </Show>
+                </Show>
+
                 <Show
                   when={!loading()}
                   fallback={
@@ -324,7 +505,14 @@ const Search = () => {
                   <Show
                     when={displayResults().length > 0}
                     fallback={
-                      <div class="ol-empty">{t("home.search.no_result")}</div>
+                      <Show
+                        when={
+                          !trimmedKeywords() ||
+                          (isSubmittedView() && !errorMsg())
+                        }
+                      >
+                        <div class="ol-empty">{t("home.search.no_result")}</div>
+                      </Show>
                     }
                   >
                     <For each={displayResults()}>
@@ -333,7 +521,7 @@ const Search = () => {
                           class="ol-hit"
                           role="option"
                           href={joinBase(
-                            keywords().trim()
+                            isSubmittedView()
                               ? `${item.path}?from=search`
                               : item.path,
                           )}
@@ -376,6 +564,25 @@ const Search = () => {
                         </a>
                       )}
                     </For>
+                    <Show
+                      when={
+                        isSubmittedView() &&
+                        !loading() &&
+                        !errorMsg() &&
+                        remoteResults().length < total()
+                      }
+                    >
+                      <button
+                        type="button"
+                        class="ol-btn ol-palette__more"
+                        disabled={loadingMore()}
+                        onClick={loadMore}
+                      >
+                        {loadingMore()
+                          ? t("home.search.searching")
+                          : t("home.load_more")}
+                      </button>
+                    </Show>
                   </Show>
                 </Show>
               </Show>

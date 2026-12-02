@@ -60,8 +60,17 @@
       "load_time": "本页载入 {{sec}} 秒"
     },
     "search": {
+      "placeholder": "输入关键词，按回车搜索",
+      "submit": "搜索",
+      "clear": "清空",
+      "close": "关闭",
       "searching": "正在搜索…",
-      "disabled_hint": "当前站点未启用搜索索引"
+      "disabled_hint": "当前站点未启用搜索索引",
+      "total_count": "共 {{count}} 条",
+      "rate_limited": "搜索请求过于频繁，请稍候几秒再试",
+      "failed": "搜索失败：{{msg}}",
+      "press_enter_hint": "点击搜索或按回车检索全部目录",
+      "local_matches": "当前目录快速匹配"
     },
     "asmr": {
       "play_all": "播放全部音频",

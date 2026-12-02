@@ -206,6 +206,22 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
       <span class="ol-row__date modified">
         {formatDate(props.obj.modified)}
       </span>
+      <button
+        type="button"
+        class="ol-icon-btn ol-row__mobile-more"
+        title={t("home.toolbar.more")}
+        aria-label={t("home.toolbar.more")}
+        on:mousedown={(e: MouseEvent) => e.stopPropagation()}
+        onClick={(e: MouseEvent) => {
+          e.stopPropagation()
+          batch(() => {
+            selectIndex(props.index, true, true)
+          })
+          show(e, { props: props.obj })
+        }}
+      >
+        <IMore size={18} />
+      </button>
     </div>
   )
 }

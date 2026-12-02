@@ -325,9 +325,18 @@
   },
   "search": {
     "search": "Search",
+    "placeholder": "Type keywords and press Enter",
+    "submit": "Search",
+    "clear": "Clear",
+    "close": "Close",
     "searching": "Searching...",
     "no_result": "No result yet",
     "disabled_hint": "Search index is not enabled on this server",
+    "total_count": "{{count}} results",
+    "rate_limited": "Too many search requests. Please wait a moment and try again.",
+    "failed": "Search failed: {{msg}}",
+    "press_enter_hint": "Tap Search or press Enter to search all folders",
+    "local_matches": "Quick matches in current folder",
     "scopes": {
       "all": "All",
       "folder": "Folder",
