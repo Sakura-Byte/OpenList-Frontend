@@ -2,7 +2,14 @@ import naturalSort from "typescript-natural-sort"
 import { cookieStorage, createStorageSignal } from "@solid-primitives/storage"
 import { createMemo, createSignal } from "solid-js"
 import { createStore, produce } from "solid-js/store"
-import { DirInfo, DownloadQuota, Obj, ObjType, StoreObj } from "~/types"
+import {
+  ClientOffload,
+  DirInfo,
+  DownloadQuota,
+  Obj,
+  ObjType,
+  StoreObj,
+} from "~/types"
 import { bus, log } from "~/utils"
 import { keyPressed } from "./key-event"
 import { local } from "./local_settings"
@@ -23,6 +30,7 @@ const initialObjStore = {
   raw_url: "",
   related: [] as Obj[],
   download_quota: undefined as DownloadQuota | undefined,
+  client_offload: undefined as ClientOffload | undefined,
 
   objs: [] as StoreObj[],
   total: 0,
@@ -78,6 +86,8 @@ export const ObjStore = {
     setObjStore("archive_passwords", archive_passwords),
   setDirInfo: (dir_info?: DirInfo) => setObjStore("dir_info", dir_info),
   setRelated: (related: Obj[]) => setObjStore("related", related),
+  setClientOffload: (client_offload?: ClientOffload) =>
+    setObjStore("client_offload", client_offload),
   setWrite: (write: boolean) => setObjStore("write", write),
   setWriteContentBypass: (write_content_bypass: boolean) =>
     setObjStore("write_content_bypass", write_content_bypass),

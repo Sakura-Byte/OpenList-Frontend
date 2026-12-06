@@ -40,7 +40,14 @@ import {
 import { useCDN, useRouter, useT } from "~/hooks"
 import { objStore } from "~/store"
 import { Obj, ObjType } from "~/types"
-import { ext, formatDate, getFileSize, loadScriptIIFE } from "~/utils"
+import {
+  ext,
+  fetchTransferItWithRetry,
+  formatDate,
+  getFileSize,
+  guessTransferItMimeType,
+  loadScriptIIFE,
+} from "~/utils"
 
 const HEIF_EXTS = new Set(["heic", "heif", "avif", "vvc", "avc"])
 const isHeif = (name: string) => HEIF_EXTS.has(ext(name).toLowerCase())
@@ -48,6 +55,7 @@ const ZOOM_MIN = 0.1
 const ZOOM_MAX = 10
 const ZOOM_WHEEL_FACTOR = 1.08
 const ZOOM_BTN_STEP = 0.25
+const OFFLOAD_IMAGE_MAX_BYTES = 50 * 1024 * 1024
 
 interface PreviewProps {
   images?: Obj[]
@@ -155,6 +163,60 @@ const Preview = (props: PreviewProps) => {
   const [showInfo, setShowInfo] = createSignal(false)
   const [imgSize, setImgSize] = createSignal({ w: 0, h: 0 })
   const [isFullscreen, setIsFullscreen] = createSignal(false)
+  const [imgSrc, setImgSrc] = createSignal("")
+
+  createEffect(() => {
+    const offload = objStore.client_offload
+    const rawUrl = objStore.raw_url
+    const size = objStore.obj.size
+    const name = objStore.obj.name
+
+    if (
+      offload?.provider === "transferit" &&
+      size > 0 &&
+      size <= OFFLOAD_IMAGE_MAX_BYTES
+    ) {
+      let cancelled = false
+      let objectUrl = ""
+      setImgSrc("")
+
+      onCleanup(() => {
+        cancelled = true
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl)
+        }
+      })
+
+      ;(async () => {
+        try {
+          const resp = await fetchTransferItWithRetry(offload)
+          if (!resp.ok) {
+            throw new globalThis.Error(
+              `HTTP ${resp.status} ${resp.statusText}`.trim(),
+            )
+          }
+          const buf = await resp.arrayBuffer()
+          if (cancelled) return
+          const mime = guessTransferItMimeType(
+            offload.filename || name,
+            "application/octet-stream",
+          )
+          objectUrl = URL.createObjectURL(new Blob([buf], { type: mime }))
+          setImgSrc(objectUrl)
+        } catch (err) {
+          console.warn(
+            "Transfer.it direct image fetch failed, falling back:",
+            err,
+          )
+          if (!cancelled) {
+            setImgSrc(rawUrl)
+          }
+        }
+      })()
+    } else {
+      setImgSrc(rawUrl)
+    }
+  })
 
   let containerRef!: HTMLDivElement
   let areaRef!: HTMLDivElement
@@ -483,52 +545,56 @@ const Preview = (props: PreviewProps) => {
             transition={dragging() ? "none" : "transform 0.15s ease"}
             transform-origin="center center"
           >
-            <Switch
-              fallback={
-                <ImageWithError
-                  src={objStore.raw_url}
-                  fallback={<FullLoading />}
-                  fallbackErr={
-                    <Error msg={t("home.preview.failed_load_img")} />
+            <Show when={imgSrc()} keyed fallback={<FullLoading />}>
+              {(src) => (
+                <Switch
+                  fallback={
+                    <ImageWithError
+                      src={src}
+                      fallback={<FullLoading />}
+                      fallbackErr={
+                        <Error msg={t("home.preview.failed_load_img")} />
+                      }
+                      onLoad={onImgLoad}
+                      {...(fitMode() === "contain"
+                        ? { w: "$full", h: "$full", objectFit: "contain" }
+                        : {
+                            css:
+                              fitMode() === "height"
+                                ? {
+                                    height: "100%",
+                                    width: "auto",
+                                    "max-width": "none",
+                                  }
+                                : {
+                                    width: "100%",
+                                    height: "auto",
+                                    "max-height": "none",
+                                  },
+                          })}
+                    />
                   }
-                  onLoad={onImgLoad}
-                  {...(fitMode() === "contain"
-                    ? { w: "$full", h: "$full", objectFit: "contain" }
-                    : {
-                        css:
-                          fitMode() === "height"
-                            ? {
-                                height: "100%",
-                                width: "auto",
-                                "max-width": "none",
-                              }
-                            : {
-                                width: "100%",
-                                height: "auto",
-                                "max-height": "none",
-                              },
-                      })}
-                />
-              }
-            >
-              <Match when={isHeif(objStore.obj.name)}>
-                <HeifView
-                  src={objStore.raw_url}
-                  onLoad={onHeifLoad}
-                  style={
-                    fitMode() === "contain"
-                      ? {
-                          width: "100%",
-                          height: "100%",
-                          "object-fit": "contain",
-                        }
-                      : fitMode() === "height"
-                        ? { height: "100%", width: "auto" }
-                        : { width: "100%", height: "auto" }
-                  }
-                />
-              </Match>
-            </Switch>
+                >
+                  <Match when={isHeif(objStore.obj.name)}>
+                    <HeifView
+                      src={src}
+                      onLoad={onHeifLoad}
+                      style={
+                        fitMode() === "contain"
+                          ? {
+                              width: "100%",
+                              height: "100%",
+                              "object-fit": "contain",
+                            }
+                          : fitMode() === "height"
+                            ? { height: "100%", width: "auto" }
+                            : { width: "100%", height: "auto" }
+                      }
+                    />
+                  </Match>
+                </Switch>
+              )}
+            </Show>
           </Center>
 
           {/* ── Info overlay ── */}

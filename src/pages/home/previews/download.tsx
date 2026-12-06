@@ -12,6 +12,7 @@ import {
 } from "@hope-ui/solid"
 import { useCopyLink, useLink, useT } from "~/hooks"
 import { objStore } from "~/store"
+import { triggerTransferItBrowserDownload } from "~/utils"
 import { FileInfo } from "./info"
 import { OpenWith } from "../file/open-with"
 import { createSignal, Show } from "solid-js"
@@ -29,6 +30,7 @@ export const Download = (props: { openWith?: boolean }) => {
   }).then((url) => setQrUrl(url))
   const [pinned, setPinned] = createSignal(false)
   const [hover, setHover] = createSignal(false)
+  const [downloading, setDownloading] = createSignal(false)
   return (
     <FileInfo>
       <HStack spacing="$2">
@@ -60,9 +62,34 @@ export const Download = (props: { openWith?: boolean }) => {
             </PopoverContent>
           </Popover>
         </ButtonGroup>
-        <Button as="a" href={objStore.raw_url} target="_blank">
-          {t("home.preview.download")}
-        </Button>
+        <Show
+          when={objStore.client_offload?.provider === "transferit"}
+          fallback={
+            <Button as="a" href={objStore.raw_url} target="_blank">
+              {t("home.preview.download")}
+            </Button>
+          }
+        >
+          <Button
+            loading={downloading()}
+            disabled={downloading()}
+            onClick={async () => {
+              const offload = objStore.client_offload
+              if (!offload || downloading()) return
+              setDownloading(true)
+              try {
+                await triggerTransferItBrowserDownload(
+                  offload,
+                  objStore.raw_url,
+                )
+              } finally {
+                setDownloading(false)
+              }
+            }}
+          >
+            {t("home.preview.download")}
+          </Button>
+        </Show>
       </HStack>
       <Show when={props.openWith}>
         <OpenWith />

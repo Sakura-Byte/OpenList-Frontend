@@ -4,19 +4,209 @@ import APlayer from "aplayer"
 import { Box } from "@hope-ui/solid"
 import { onCleanup, onMount } from "solid-js"
 import { useLink, useRouter, useTitle } from "~/hooks"
-import { getMainColor, getSetting, getSettingBool, objStore } from "~/store"
-import { ObjType, StoreObj } from "~/types"
-import { baseName, fsGet } from "~/utils"
+import {
+  getMainColor,
+  getSetting,
+  getSettingBool,
+  objStore,
+  password,
+  State,
+} from "~/store"
+import { ClientOffload, ObjType, StoreObj } from "~/types"
+import {
+  baseName,
+  clearMediaElementSources,
+  createTransferItRetryLimiter,
+  fetchTransferItOffloadForPath,
+  fsGet,
+  guessTransferItMimeType,
+  isTransferItCapableProvider,
+  mintTransferItDirectUrl,
+  pathDir,
+  pathJoin,
+  restoreMediaPositionAndPlay,
+  setMediaElementSource,
+} from "~/utils"
+
+interface AudioItem {
+  name: string
+  artist: string
+  url: string
+  cover: string
+  lrc?: string
+  type?: string
+  _obj: StoreObj
+  _fallbackUrl: string
+  _fsPath: string
+  _mayOffload: boolean
+  _offload?: ClientOffload
+}
 
 const Preview = () => {
   const { proxyLink, rawLink, previewPage } = useLink()
-  const { searchParams } = useRouter()
+  const { pathname, searchParams, isShare } = useRouter()
   let audios = objStore.objs.filter((obj) => obj.type === ObjType.AUDIO)
   if (audios.length === 0 || searchParams["from"] === "search") {
     audios = [objStore.obj]
   }
+  const baseDir =
+    objStore.state === State.File ? pathDir(pathname()) : pathname()
+
   let ap: any
-  const objToAudio = (obj: StoreObj) => {
+  let destroyed = false
+  let trackSeq = 0
+  let cancelMetadataRestore: (() => void) | undefined
+  const retryLimiter = createTransferItRetryLimiter(2, 15_000)
+  let activeTrackState: {
+    audioObj: AudioItem
+    offload: ClientOffload
+    mime: string
+    seq: number
+    recovering: boolean
+  } | null = null
+
+  const loadFallbackAudio = (
+    audioEl: HTMLAudioElement,
+    audioObj: AudioItem,
+    savedTime: number,
+    shouldResume: boolean,
+  ) => {
+    activeTrackState = null
+    cancelMetadataRestore?.()
+    cancelMetadataRestore = undefined
+    clearMediaElementSources(audioEl)
+    if (savedTime > 0 || shouldResume) {
+      cancelMetadataRestore = restoreMediaPositionAndPlay(
+        audioEl,
+        savedTime,
+        shouldResume,
+        () => ap?.play(),
+      )
+    }
+    audioEl.src = audioObj._fallbackUrl
+    audioEl.load()
+  }
+
+  const handleAudioError = () => {
+    const state = activeTrackState
+    if (destroyed || !state || state.recovering || state.seq !== trackSeq) {
+      return
+    }
+    state.recovering = true
+    const audioEl: HTMLAudioElement = ap.audio
+    const savedTime = audioEl.currentTime || 0
+    const shouldResume = !ap.paused || !audioEl.paused
+
+    if (!retryLimiter.canRetry()) {
+      console.warn(
+        "Transfer.it audio retry limit reached, falling back to proxy URL",
+      )
+      loadFallbackAudio(audioEl, state.audioObj, savedTime, shouldResume)
+      return
+    }
+
+    mintTransferItDirectUrl(state.offload, true)
+      .then((freshUrl) => {
+        if (destroyed || activeTrackState !== state || state.seq !== trackSeq) {
+          return
+        }
+        state.recovering = false
+        cancelMetadataRestore?.()
+        cancelMetadataRestore = restoreMediaPositionAndPlay(
+          audioEl,
+          savedTime,
+          shouldResume,
+          () => ap?.play(),
+        )
+        setMediaElementSource(audioEl, freshUrl, state.mime, handleAudioError)
+      })
+      .catch((err) => {
+        console.warn(
+          "Transfer.it audio recovery mint failed, falling back to proxy URL:",
+          err,
+        )
+        if (destroyed || activeTrackState !== state || state.seq !== trackSeq) {
+          return
+        }
+        loadFallbackAudio(audioEl, state.audioObj, savedTime, shouldResume)
+      })
+  }
+
+  const loadTransferItTrack = async (
+    audioEl: HTMLAudioElement,
+    audioObj: AudioItem,
+  ) => {
+    const seq = ++trackSeq
+    cancelMetadataRestore?.()
+    cancelMetadataRestore = undefined
+    activeTrackState = null
+    retryLimiter.reset()
+
+    // Defer one microtask so constructor's initial switch(0) yields to switch(curIndex)
+    await Promise.resolve()
+    if (
+      destroyed ||
+      seq !== trackSeq ||
+      ap?.list?.audios?.[ap.list.index] !== audioObj
+    ) {
+      return
+    }
+
+    const shouldResume = !ap.paused || getSettingBool("audio_autoplay")
+
+    let offload = audioObj._offload
+    if (!offload && audioObj._mayOffload) {
+      offload = await fetchTransferItOffloadForPath(
+        audioObj._fsPath,
+        password(),
+      )
+      if (destroyed || seq !== trackSeq) return
+      if (offload) {
+        audioObj._offload = offload
+      } else {
+        audioObj._mayOffload = false
+      }
+    }
+
+    if (!offload) {
+      loadFallbackAudio(audioEl, audioObj, 0, shouldResume)
+      return
+    }
+
+    try {
+      const directUrl = await mintTransferItDirectUrl(offload, true)
+      if (destroyed || seq !== trackSeq) return
+      const mime = guessTransferItMimeType(
+        offload.filename || audioObj._obj.name,
+        "audio/mpeg",
+      )
+      activeTrackState = {
+        audioObj,
+        offload,
+        mime,
+        seq,
+        recovering: false,
+      }
+      if (shouldResume) {
+        cancelMetadataRestore = restoreMediaPositionAndPlay(
+          audioEl,
+          0,
+          true,
+          () => ap?.play(),
+        )
+      }
+      setMediaElementSource(audioEl, directUrl, mime, handleAudioError)
+    } catch (err) {
+      console.warn(
+        "Transfer.it audio direct mint failed, falling back to proxy URL:",
+        err,
+      )
+      if (destroyed || seq !== trackSeq) return
+      loadFallbackAudio(audioEl, audioObj, 0, shouldResume)
+    }
+  }
+
+  const objToAudio = (obj: StoreObj): AudioItem => {
     let lrc = undefined
     const lrcObj = objStore.objs.find((o) => {
       return baseName(o.name) === baseName(obj.name) && o.name.endsWith(".lrc")
@@ -42,15 +232,33 @@ const Preview = () => {
         getSetting("audio_cover") ||
         "https://res.oplist.org/logo/logo.svg"
     }
-    const audio = {
+    const fallbackUrl =
+      obj.name === objStore.obj.name ? objStore.raw_url : rawLink(obj, true)
+    const currentOffload =
+      obj.name === objStore.obj.name &&
+      objStore.client_offload?.provider === "transferit"
+        ? objStore.client_offload
+        : undefined
+    const mayOffload =
+      Boolean(currentOffload) ||
+      (!isShare() &&
+        obj.size > 0 &&
+        isTransferItCapableProvider(objStore.provider, obj))
+
+    const audio: AudioItem = {
       name: obj.name,
       artist: "Unknown",
       // Use objStore.raw_url for current file (has correct auth tokens from backend)
       // Use rawLink for other files in playlist
-      url:
-        obj.name === objStore.obj.name ? objStore.raw_url : rawLink(obj, true),
+      url: fallbackUrl,
       cover: cover,
       lrc: lrc,
+      type: mayOffload ? "transferit" : undefined,
+      _obj: obj,
+      _fallbackUrl: fallbackUrl,
+      _fsPath: pathJoin(baseDir, obj.name),
+      _mayOffload: mayOffload,
+      _offload: currentOffload,
     }
     if (objStore.provider === "NeteaseMusic") {
       const matched = obj.name.match(/((.+)\s-\s)?(.+)\.(mp3|flac)/)
@@ -75,6 +283,11 @@ const Preview = () => {
       listFolded: false,
       lrcType: objStore.provider === "NeteaseMusic" ? 1 : 3,
       audio: audios.map(objToAudio),
+      customAudioType: {
+        transferit: (audioEl: HTMLAudioElement, audioObj: AudioItem) => {
+          void loadTransferItTrack(audioEl, audioObj)
+        },
+      },
     })
 
     // Apply monkey patch to fix https://github.com/DIYgod/APlayer/issues/283
@@ -85,6 +298,8 @@ const Preview = () => {
       _switch.call(ap.lrc, index)
       ap.lrc.update = _update
     }
+
+    ap.on("error", handleAudioError)
 
     if (objStore.provider === "NeteaseMusic") {
       ap.on("loadstart", () => {
@@ -133,6 +348,14 @@ const Preview = () => {
     }
   })
   onCleanup(() => {
+    destroyed = true
+    trackSeq++
+    cancelMetadataRestore?.()
+    cancelMetadataRestore = undefined
+    activeTrackState = null
+    if (ap?.audio) {
+      clearMediaElementSources(ap.audio)
+    }
     ap?.destroy()
   })
   return <Box w="$full" id="audio-player" />

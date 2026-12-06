@@ -126,6 +126,7 @@ export const usePath = () => {
       (data) => {
         ObjStore.setObj(data)
         ObjStore.setProvider(data.provider)
+        ObjStore.setClientOffload(data.is_dir ? undefined : data.client_offload)
         ObjStore.set({
           reader: data.reader,
           search_available: data.search_available ?? false,
@@ -194,6 +195,7 @@ export const usePath = () => {
         ObjStore.setWrite(data.write)
         ObjStore.setWriteContentBypass(data.write_content_bypass)
         ObjStore.setProvider(data.provider)
+        ObjStore.setClientOffload(undefined)
         ObjStore.setDirectUploadTools(data.direct_upload_tools)
         ObjStore.set({
           reader: data.reader,
@@ -212,6 +214,7 @@ export const usePath = () => {
   }
 
   const handleErr = (msg: string, code?: number) => {
+    ObjStore.setClientOffload(undefined)
     if (code === 403) {
       ObjStore.setState(State.NeedPassword)
       if (retry_pass) {

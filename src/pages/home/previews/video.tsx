@@ -14,8 +14,18 @@ import {
   objStore,
   setShouldKeepState,
 } from "~/store"
-import { Obj, ObjType } from "~/types"
-import { ext, pathDir, pathJoin } from "~/utils"
+import { ClientOffload, Obj, ObjType } from "~/types"
+import {
+  clearMediaElementSources,
+  createTransferItRetryLimiter,
+  ext,
+  guessTransferItMimeType,
+  mintTransferItDirectUrl,
+  pathDir,
+  pathJoin,
+  restoreMediaPositionAndPlay,
+  setMediaElementSource,
+} from "~/utils"
 import Artplayer from "artplayer"
 import { type Option } from "artplayer"
 import { type Setting } from "artplayer"
@@ -61,6 +71,88 @@ const Preview = () => {
   let player: Artplayer
   let flvPlayer: mpegts.Player
   let hlsPlayer: Hls
+  const STREAM_CUSTOM_EXTS = new Set(["flv", "m2ts", "m3u8"])
+  const transferItRetry = createTransferItRetryLimiter(2, 15_000)
+  let switchSeq = 0
+  let activeTransferIt: {
+    offload: ClientOffload
+    fallbackUrl: string
+    mime: string
+    currentUrl: string
+    recovering: boolean
+    seq: number
+    cancelMetadataRestore?: () => void
+  } | null = null
+
+  let cancelFallbackRestore: (() => void) | undefined
+
+  const fallbackVideoToRaw = (
+    fallbackUrl: string,
+    savedTime: number,
+    shouldResume: boolean,
+  ) => {
+    activeTransferIt?.cancelMetadataRestore?.()
+    activeTransferIt = null
+    cancelFallbackRestore?.()
+    cancelFallbackRestore = undefined
+    clearMediaElementSources(player.video)
+    player.option.type = ext(objStore.obj.name)
+    if (savedTime > 0 || shouldResume) {
+      cancelFallbackRestore = restoreMediaPositionAndPlay(
+        player.video,
+        savedTime,
+        shouldResume,
+        () => player.play(),
+      )
+    }
+    player.switchUrl(fallbackUrl).catch(() => {})
+  }
+
+  const handleTransferItError = () => {
+    const state = activeTransferIt
+    if (!state || state.recovering || state.seq !== switchSeq) return
+    state.recovering = true
+
+    const savedTime = player.video.currentTime || 0
+    const shouldResume = !player.video.paused || player.playing
+
+    if (!transferItRetry.canRetry()) {
+      console.warn(
+        "Transfer.it video retry limit reached, falling back to proxy URL",
+      )
+      fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
+      return
+    }
+
+    mintTransferItDirectUrl(state.offload, true)
+      .then((freshUrl) => {
+        if (activeTransferIt !== state || state.seq !== switchSeq) return
+        state.recovering = false
+        state.currentUrl = freshUrl
+        player.option.url = freshUrl
+        state.cancelMetadataRestore?.()
+        state.cancelMetadataRestore = restoreMediaPositionAndPlay(
+          player.video,
+          savedTime,
+          shouldResume,
+          () => player.play(),
+        )
+        setMediaElementSource(
+          player.video,
+          freshUrl,
+          state.mime,
+          handleTransferItError,
+        )
+      })
+      .catch((err) => {
+        console.warn(
+          "Transfer.it video recovery mint failed, falling back to proxy URL:",
+          err,
+        )
+        if (activeTransferIt !== state || state.seq !== switchSeq) return
+        fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
+      })
+  }
   let option: Option = {
     container: "#video-player",
     volume: 1.0,
@@ -153,6 +245,20 @@ const Preview = () => {
           video.src = url
         }
       },
+      transferit: function (video: HTMLMediaElement, url: string) {
+        const state = activeTransferIt
+        if (!state || state.seq !== switchSeq) return
+        // Avoid redundant reload if Artplayer reconnect fires with an already-active URL
+        if (
+          state.currentUrl === url &&
+          video.querySelector("source")?.getAttribute("src") === url &&
+          state.recovering
+        ) {
+          return
+        }
+        state.currentUrl = url
+        setMediaElementSource(video, url, state.mime, handleTransferItError)
+      },
     },
     lang: ["en", "zh-cn", "zh-tw"].includes(currentLang().toLowerCase())
       ? (currentLang().toLowerCase() as string)
@@ -185,11 +291,75 @@ const Preview = () => {
   const enableEnhanceAss = true
 
   const switchUrl = (url: string) => {
+    const seq = ++switchSeq
+    activeTransferIt?.cancelMetadataRestore?.()
+    activeTransferIt = null
+    cancelFallbackRestore?.()
+    cancelFallbackRestore = undefined
+    transferItRetry.reset()
+
     const { playing } = player
     player.pause()
     player.option.id = pathname()
-    player.option.type = ext(objStore.obj.name)
-    player.switchUrl(url).finally(() => playing && player.play())
+    if (!player.video.crossOrigin) {
+      player.video.crossOrigin = "anonymous"
+    }
+
+    const offload = objStore.client_offload
+    const fileExt = ext(objStore.obj.name).toLowerCase()
+    if (
+      offload?.provider === "transferit" &&
+      !STREAM_CUSTOM_EXTS.has(fileExt)
+    ) {
+      const mime = guessTransferItMimeType(
+        offload.filename || objStore.obj.name,
+        "video/mp4",
+      )
+      const state = {
+        offload,
+        fallbackUrl: url,
+        mime,
+        currentUrl: "",
+        recovering: false,
+        seq,
+      }
+      activeTransferIt = state
+      mintTransferItDirectUrl(offload, true)
+        .then((directUrl) => {
+          if (activeTransferIt !== state || state.seq !== switchSeq) return
+          player.option.type = "transferit"
+          player
+            .switchUrl(directUrl)
+            .catch(() => {})
+            .finally(() => {
+              if (state.seq === switchSeq && playing) {
+                player.play().catch(() => {})
+              }
+            })
+        })
+        .catch((err) => {
+          console.warn(
+            "Transfer.it video direct mint failed, falling back to proxy URL:",
+            err,
+          )
+          if (activeTransferIt !== state || state.seq !== switchSeq) return
+          activeTransferIt = null
+          clearMediaElementSources(player.video)
+          player.option.type = ext(objStore.obj.name)
+          player
+            .switchUrl(url)
+            .catch(() => {})
+            .finally(() => {
+              if (seq === switchSeq && playing) {
+                player.play().catch(() => {})
+              }
+            })
+        })
+    } else {
+      clearMediaElementSources(player.video)
+      player.option.type = ext(objStore.obj.name)
+      player.switchUrl(url).finally(() => playing && player.play())
+    }
 
     const { subtitle, danmu } = subtitleAndDanmu()
     let isEnhanceAssMode = false
@@ -371,7 +541,12 @@ const Preview = () => {
       if (!autoNext()) return
       next_video()
     })
+    player.on("video:error", handleTransferItError)
     player.on("error", () => {
+      if (activeTransferIt) {
+        handleTransferItError()
+        return
+      }
       if (player.video.crossOrigin) {
         console.log(
           "Error detected. Trying to remove Cross-Origin attribute. Screenshot may not be available.",
@@ -381,6 +556,14 @@ const Preview = () => {
     })
   })
   onCleanup(() => {
+    switchSeq++
+    activeTransferIt?.cancelMetadataRestore?.()
+    activeTransferIt = null
+    cancelFallbackRestore?.()
+    cancelFallbackRestore = undefined
+    if (player?.video) {
+      clearMediaElementSources(player.video)
+    }
     setShouldKeepState(false)
     if (player) {
       player.fullscreenWeb = false

@@ -39,6 +39,15 @@ export type SearchNode = {
 
 export type FsSearchResp = PageResp<SearchNode>
 
+export interface ClientOffload {
+  provider: "transferit"
+  xh: string
+  node: string
+  filename: string
+  size: number
+  pw_hash?: string
+}
+
 export type FsGetResp = Resp<
   Obj & {
     search_available?: boolean
@@ -48,6 +57,7 @@ export type FsGetResp = Resp<
     provider: string
     related: Obj[]
     download_quota?: DownloadQuota
+    client_offload?: ClientOffload
   }
 >
 

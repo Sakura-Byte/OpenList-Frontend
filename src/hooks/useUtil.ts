@@ -1,7 +1,14 @@
 import { createResource } from "solid-js"
 import { getHideFiles, objStore } from "~/store"
 import { Obj } from "~/types"
-import { decodeText, fetchText, notify, pathJoin } from "~/utils"
+import {
+  decodeText,
+  fetchText,
+  fetchTransferItWithRetry,
+  guessTransferItMimeType,
+  notify,
+  pathJoin,
+} from "~/utils"
 import { useT, useLink, useRouter } from "."
 
 async function checkClipboardPermission(
@@ -89,6 +96,24 @@ export function useFetchText() {
   const { proxyLink } = useLink()
   const fetchContent = async () => {
     let fileurl = proxyLink(objStore.obj, true)
+    const offload = objStore.client_offload
+    if (offload?.provider === "transferit") {
+      try {
+        const resp = await fetchTransferItWithRetry(offload)
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} ${resp.statusText}`.trim())
+        }
+        const content = await resp.arrayBuffer()
+        const rawCt = resp.headers.get("content-type")
+        const contentType =
+          rawCt && rawCt !== "application/octet-stream"
+            ? rawCt
+            : guessTransferItMimeType(offload.filename, "text/plain")
+        return { content, contentType }
+      } catch (err) {
+        console.warn("Transfer.it direct text fetch failed, falling back:", err)
+      }
+    }
     return fetchText(fileurl)
   }
   return createResource("", fetchContent)
