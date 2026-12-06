@@ -26,6 +26,7 @@ import {
   pathJoin,
   restoreMediaPositionAndPlay,
   setMediaElementSource,
+  shouldBypassTransferItMediaOffload,
 } from "~/utils"
 
 interface AudioItem {
@@ -234,16 +235,19 @@ const Preview = () => {
     }
     const fallbackUrl =
       obj.name === objStore.obj.name ? objStore.raw_url : rawLink(obj, true)
+    const bypassOffload = shouldBypassTransferItMediaOffload()
     const currentOffload =
+      !bypassOffload &&
       obj.name === objStore.obj.name &&
       objStore.client_offload?.provider === "transferit"
         ? objStore.client_offload
         : undefined
     const mayOffload =
-      Boolean(currentOffload) ||
-      (!isShare() &&
-        obj.size > 0 &&
-        isTransferItCapableProvider(objStore.provider, obj))
+      !bypassOffload &&
+      (Boolean(currentOffload) ||
+        (!isShare() &&
+          obj.size > 0 &&
+          isTransferItCapableProvider(objStore.provider, obj)))
 
     const audio: AudioItem = {
       name: obj.name,

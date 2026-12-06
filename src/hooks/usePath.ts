@@ -22,6 +22,7 @@ import {
   log,
   notify,
   pathJoin,
+  shouldBypassTransferItMediaOffload,
   warmMintTransferItDirectUrl,
 } from "~/utils"
 import { useFetch } from "./useFetch"
@@ -132,7 +133,8 @@ export const usePath = () => {
         if (
           !data.is_dir &&
           (data.type === ObjType.VIDEO || data.type === ObjType.AUDIO) &&
-          data.client_offload?.provider === "transferit"
+          data.client_offload?.provider === "transferit" &&
+          !shouldBypassTransferItMediaOffload()
         ) {
           warmMintTransferItDirectUrl(data.client_offload)
         }

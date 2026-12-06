@@ -1,10 +1,12 @@
 import type { ClientOffload, PResp } from "~/types"
+import { getPlatform } from "./compatibility"
 import { r } from "./request"
 
 const MEGA_CS_ENDPOINT = "https://g.api.mega.co.nz/cs"
 const GFS_CACHE_TTL_MS = 45_000
 const GFS_CACHE_MAX_ENTRIES = 500
-const HASHCASH_TIMEOUT_MS = 10_000
+// Phones can need well over 10s for MEGA proof-of-work; the proxy fallback covers real failures.
+const HASHCASH_TIMEOUT_MS = 45_000
 
 const MEGA_ERROR_MESSAGES: Record<number, string> = {
   [-8]: "Transfer.it link expired (-8)",
@@ -63,6 +65,12 @@ export function isTransferItOffload(
   return Boolean(
     offload && offload.provider === "transferit" && offload.xh && offload.node,
   )
+}
+
+// iOS/iPadOS WebKit suspends JS in background/PiP sessions, so media streams
+// should use the proxy/CF Worker raw_url instead of short-lived gfs URLs.
+export function shouldBypassTransferItMediaOffload(): boolean {
+  return getPlatform() === "iOS"
 }
 
 export function warmMintTransferItDirectUrl(offload?: ClientOffload): void {
@@ -320,12 +328,15 @@ export async function fetchTransferItWithRetry(
   return resp
 }
 
-function clickHiddenAnchor(url: string, target?: string) {
+function clickHiddenAnchor(url: string, target?: string, download?: string) {
   const a = document.createElement("a")
   a.href = url
   a.rel = "noreferrer"
   if (target) {
     a.target = target
+  }
+  if (download !== undefined) {
+    a.download = download
   }
   a.style.display = "none"
   document.body.appendChild(a)
@@ -346,10 +357,9 @@ export async function triggerTransferItBrowserDownload(
       "Transfer.it direct mint failed, falling back to proxy URL:",
       err,
     )
-    const opened = window.open(fallbackUrl, "_blank", "noopener")
-    if (!opened) {
-      clickHiddenAnchor(fallbackUrl, "_blank")
-    }
+    // We are past an await, so the click's user activation is gone and window.open would be
+    // popup-blocked. A download anchor in the current tab is not subject to the popup blocker.
+    clickHiddenAnchor(fallbackUrl, undefined, offload.filename || "")
   }
 }
 

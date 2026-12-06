@@ -9,6 +9,7 @@ import {
   mintTransferItDirectUrl,
   restoreMediaPositionAndPlay,
   setMediaElementSource,
+  shouldBypassTransferItMediaOffload,
 } from "~/utils"
 import View360, { ControlBar, EquirectProjection } from "@egjs/view360"
 import "@egjs/view360/css/view360.min.css"
@@ -68,7 +69,10 @@ const Preview = () => {
           videoRef.load()
         }
 
-        if (offload?.provider === "transferit") {
+        if (
+          offload?.provider === "transferit" &&
+          !shouldBypassTransferItMediaOffload()
+        ) {
           const mime = guessTransferItMimeType(
             offload.filename || objStore.obj.name,
             "video/mp4",

@@ -32,6 +32,7 @@ import {
   restoreMediaPositionAndPlay,
   setMediaElementSource,
   setTransferItMultiThreadEnabled,
+  shouldBypassTransferItMediaOffload,
   startTransferItMp4Mse,
   TransferItMp4MseHandle,
 } from "~/utils"
@@ -590,7 +591,9 @@ const Preview = () => {
       opts?.shouldResume ??
       (Boolean(player.playing) || getSettingBool("video_autoplay"))
 
-    const offload = objStore.client_offload
+    const offload = shouldBypassTransferItMediaOffload()
+      ? undefined
+      : objStore.client_offload
     const fileExt = ext(objStore.obj.name).toLowerCase()
     const mode = engineMode()
 
@@ -932,7 +935,9 @@ const Preview = () => {
       void switchToCompat({
         url: objStore.raw_url,
         fileExt,
-        offload: objStore.client_offload,
+        offload: shouldBypassTransferItMediaOffload()
+          ? undefined
+          : objStore.client_offload,
         savedTime,
         shouldResume,
         disableMSE: true,
