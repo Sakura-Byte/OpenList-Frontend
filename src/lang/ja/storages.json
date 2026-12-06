@@ -1,0 +1,119 @@
+{
+  "common": {
+    "api_proxy_mode": "アップストリーム API プロキシ",
+    "api_proxy_mode-tips": "ログイン、トークン更新、ファイル管理を含む、このストレージの HTTP/HTTPS API リクエストを制御します。「システムに従う」は OpenList の proxy_address を優先し、次に HTTP_PROXY / HTTPS_PROXY / NO_PROXY 環境変数を使用します。「無効」は直接接続を強制します。",
+    "api_proxy_modes": {
+      "disabled": "無効",
+      "system": "システムに従う",
+      "manual": "手動"
+    },
+    "api_proxy_url": "API プロキシ URL",
+    "api_proxy_url-tips": "手動プロキシ URL（例: http://127.0.0.1:7890 または socks5://user:password@host:1080）。HTTP、HTTPS、SOCKS5、SOCKS5H に対応しています。",
+    "transfer_proxy_mode": "アップストリーム ファイル転送プロキシ",
+    "transfer_proxy_mode-tips": "OpenList が行う HTTP/HTTPS ファイルのアップロードおよびダウンロードを制御します。「システムに従う」は proxy_address を優先し、次にプロキシ環境変数を使用します。既存の直リンク、ブラウザ転送、外部ダウンロードプロキシサーバーの動作は変わりません。ネイティブ FTP/SFTP/SMB 接続には影響しません。",
+    "transfer_proxy_modes": {
+      "disabled": "無効",
+      "system": "システムに従う",
+      "manual": "手動"
+    },
+    "transfer_proxy_url": "ファイル転送プロキシ URL",
+    "transfer_proxy_url-tips": "手動プロキシ URL（例: http://127.0.0.1:7890 または socks5://user:password@host:1080）。HTTP、HTTPS、SOCKS5、SOCKS5H に対応しています。",
+    "proxy_url_required": "「手動」に設定された各プロキシにプロキシ URL を入力してください。",
+    "export": "エクスポート",
+    "export_title": "ストレージを JSON にエクスポート",
+    "export_tips": "上のストレージ JSON をコピーしてください。",
+    "import": "インポート",
+    "import_title": "JSON からストレージをインポート",
+    "import_success": "インポートしました！",
+    "import_tips": "インポートするにはエクスポートされたストレージ JSON を貼り付けてください。",
+    "mount_path": "マウントパス",
+    "mount_path-tips": "マウント先のパスです。一意である必要があり、重複できません",
+    "driver": "ドライバー",
+    "order": "表示順",
+    "order-tips": "並び替えに使用されます",
+    "usage": "使用状況",
+    "status": "ステータス",
+    "remark": "備考",
+    "cache_expiration": "キャッシュ有効期限",
+    "cache_expiration-tips": "このストレージのキャッシュ有効期限（分）",
+    "custom_cache_policies": "カスタムキャッシュポリシー",
+    "custom_cache_policies-tips": "このストレージのキャッシュ有効期限ルール（分）",
+    "down_proxy_url": "ダウンロードプロキシ URL",
+    "disable_proxy_sign": "プロキシ署名を無効化",
+    "disable_proxy_sign-tips": "ダウンロードプロキシ URL の署名を無効にします",
+    "web_proxy": "Web プロキシ",
+    "webdav_policy": "WebDAV ポリシー",
+    "proxy_range": "プロキシ Range",
+    "proxy_range-tips": "プロキシを有効にする必要があります",
+    "webdav_policys": {
+      "302_redirect": "302 リダイレクト",
+      "use_proxy_url": "プロキシ URL を使用",
+      "native_proxy": "ネイティブプロキシ"
+    },
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "name": "名前",
+      "size": "サイズ",
+      "modified": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "extract_folder": "フォルダの並び順",
+    "extract_folders": {
+      "front": "フォルダを先頭に表示",
+      "back": "フォルダを末尾に表示"
+    },
+    "enable_sign": "署名を有効化",
+    "disable_index": "インデックスを無効化"
+  },
+  "table_fields": {
+    "status": {
+      "work": "稼働中",
+      "disabled": "無効"
+    }
+  },
+  "other": {
+    "start_load_success": "読み込みを開始しました",
+    "load_all": "すべて再読み込み",
+    "filter_by_driver": "ドライバーで絞り込み",
+    "table_layout": "テーブルレイアウト"
+  },
+  "asmrone": {
+    "title": "ASMR.ONE 同期管理",
+    "policy": "ファイルツリーは取得成功後に永続保存されます。通常の更新ではキャッシュを参照し、作品単位の更新では配信元から再取得します。カバー画像は URL のみ保存し、メディア本体はキャッシュしません。",
+    "request_failed": "同期ステータスを取得できませんでした。もう一度お試しください。",
+    "disabled": "先にこのストレージを有効にして読み込んでください。",
+    "never": "未完了",
+    "paused": "バックグラウンドタスク一時停止中",
+    "idle": "タスク待機中",
+    "tracks": "ファイルツリーをキャッシュ中",
+    "incremental": "新作を同期中",
+    "full": "全カタログを確認中",
+    "works": "作品数",
+    "cached": "キャッシュ済みファイルツリー",
+    "pending": "待機中",
+    "failed": "失敗",
+    "cache_size": "ディスクキャッシュ",
+    "pages": "カタログページ数",
+    "last_sync": "前回のカタログ同期",
+    "next_sync": "次回のカタログ同期",
+    "last_full": "前回の全体チェック",
+    "next_full": "次回の全体チェック",
+    "pause": "バックグラウンドタスクを一時停止",
+    "resume": "バックグラウンドタスクを再開",
+    "incremental_action": "今すぐ新作を同期",
+    "full_action": "全カタログをチェック",
+    "retry_action": "失敗タスクを再試行",
+    "work_id": "RJID または API 作品 ID",
+    "refresh_work": "この作品のファイルツリーを更新",
+    "api_url": "API URL",
+    "cache_root": "キャッシュルートディレクトリ",
+    "requests_per_second": "メタデータリクエスト数/秒",
+    "sync_hours": "カタログ同期間隔（時間）",
+    "full_sync_days": "全カタログチェック間隔（日）",
+    "root_folder_path": "ルートフォルダパス"
+  }
+}

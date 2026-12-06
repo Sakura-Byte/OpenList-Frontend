@@ -1,0 +1,66 @@
+{
+  "offline_download": "ファイルをローカルにダウンロード",
+  "offline_download_transfer": "ダウンロードしたファイルを対象ストレージへ転送",
+  "upload": "ファイルを対象ストレージへアップロード",
+  "copy": "あるストレージから別のストレージへファイルをコピー",
+  "move": "あるストレージから別のストレージへファイルを移動",
+  "decompress": "アーカイブをダウンロードして解凍",
+  "decompress_upload": "解凍したファイルを対象ストレージへアップロード",
+  "done": "完了",
+  "undone": "実行中",
+  "clear_succeeded": "成功済みタスクを消去",
+  "retry": "再試行",
+  "retry_failed": "失敗したタスクを再試行",
+  "state": {
+    "0": "待機中",
+    "1": "実行中",
+    "2": "成功",
+    "3": "キャンセル中",
+    "4": "キャンセル済み",
+    "5": "エラー",
+    "6": "失敗処理中",
+    "7": "失敗",
+    "8": "再試行待ち",
+    "9": "再試行準備中"
+  },
+  "retry_selected": "選択項目を再試行",
+  "cancel_selected": "選択項目をキャンセル",
+  "delete_selected": "選択項目を削除",
+  "filter": "フィルター",
+  "expand": "展開",
+  "fold": "折りたたむ",
+  "expand_all": "すべて展開",
+  "fold_all": "すべて折りたたむ",
+  "attr": {
+    "name": "名前",
+    "creator": "作成者",
+    "state": "状態",
+    "progress": "進捗",
+    "speed": "速度",
+    "operation": "操作",
+    "copy": {
+      "src": "元のパス",
+      "dst": "コピー先パス"
+    },
+    "upload": {
+      "path": "パス"
+    },
+    "offline_download": {
+      "url": "URL",
+      "path": "保存先パス",
+      "transfer_src": "元のパス",
+      "transfer_src_local": "元のパス（ローカル）",
+      "transfer_dst": "転送先パス"
+    },
+    "decompress": {
+      "src": "元のパス",
+      "dst": "解凍先パス",
+      "inner": "アーカイブ内パス",
+      "password": "解凍パスワード"
+    },
+    "time_elapsed": "経過時間",
+    "status": "ステータス",
+    "err": "エラー"
+  },
+  "show_only_mine": "自分のタスクのみ表示"
+}

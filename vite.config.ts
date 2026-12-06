@@ -53,6 +53,26 @@ export default defineConfig({
               src: "src/components/artplayer-plugin-ass/fonts/*",
               dest: "static/fonts",
             },
+            {
+              src: "node_modules/@libmedia/avplayer-ui/dist/umd/*",
+              dest: "static/libmedia",
+            },
+            {
+              src: ".cache/libmedia-wasm/decode/*",
+              dest: "static/libmedia/decode",
+            },
+            {
+              src: ".cache/libmedia-wasm/resample/*",
+              dest: "static/libmedia/resample",
+            },
+            {
+              src: ".cache/libmedia-wasm/stretchpitch/*",
+              dest: "static/libmedia/stretchpitch",
+            },
+            {
+              src: ".cache/libmedia-wasm/scale/*",
+              dest: "static/libmedia/scale",
+            },
           ],
         })
       : null,

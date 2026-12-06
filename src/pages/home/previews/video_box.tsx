@@ -135,9 +135,13 @@ export const AutoHeightPlugin = (player: Artplayer) => {
   })
 }
 
+export type VideoEngineMode = "auto" | "artplayer" | "compat"
+
 export const VideoBox = (props: {
   children: JSXElement
   onAutoNextChange: (v: boolean) => void
+  engineMode?: () => VideoEngineMode
+  onEngineModeChange?: (mode: VideoEngineMode) => void
 }) => {
   const { replace, pathname } = useRouter()
   const { currentObjLink } = useLink()
@@ -199,30 +203,51 @@ export const VideoBox = (props: {
   return (
     <VStack w="$full" spacing="$2">
       {props.children}
-      <Show when={videoName() !== ""}>
-        <HStack spacing="$2" w="$full">
-          <SelectWrapper
-            onChange={(name: string) => {
-              replace(name)
-            }}
-            value={videoName()}
-            options={videos().map((obj) => ({ value: obj.name }))}
-          />
-          <Switch
-            css={{
-              whiteSpace: "nowrap",
-            }}
-            defaultChecked={autoNext === "true"}
-            onChange={(e: { currentTarget: HTMLInputElement }) => {
-              props.onAutoNextChange(e.currentTarget.checked)
-              localStorage.setItem(
-                "video_auto_next",
-                e.currentTarget.checked.toString(),
-              )
-            }}
-          >
-            {t("home.preview.auto_next")}
-          </Switch>
+      <Show when={videoName() !== "" || props.onEngineModeChange}>
+        <HStack spacing="$2" w="$full" flexWrap="wrap">
+          <Show when={videoName() !== ""}>
+            <SelectWrapper
+              onChange={(name: string) => {
+                replace(name)
+              }}
+              value={videoName()}
+              options={videos().map((obj) => ({ value: obj.name }))}
+            />
+            <Switch
+              css={{
+                whiteSpace: "nowrap",
+              }}
+              defaultChecked={autoNext === "true"}
+              onChange={(e: { currentTarget: HTMLInputElement }) => {
+                props.onAutoNextChange(e.currentTarget.checked)
+                localStorage.setItem(
+                  "video_auto_next",
+                  e.currentTarget.checked.toString(),
+                )
+              }}
+            >
+              {t("home.preview.auto_next")}
+            </Switch>
+          </Show>
+          <Show when={props.engineMode && props.onEngineModeChange}>
+            <SelectWrapper<VideoEngineMode>
+              w="185px"
+              size="sm"
+              value={props.engineMode!()}
+              onChange={(mode) => props.onEngineModeChange!(mode)}
+              options={[
+                { value: "auto", label: t("home.preview.player_engine_auto") },
+                {
+                  value: "artplayer",
+                  label: t("home.preview.player_engine_standard"),
+                },
+                {
+                  value: "compat",
+                  label: t("home.preview.player_engine_compat"),
+                },
+              ]}
+            />
+          </Show>
         </HStack>
       </Show>
       <Flex wrap="wrap" gap="$1" justifyContent="center" alignItems="center">

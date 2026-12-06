@@ -71,6 +71,12 @@ export const useCDN = () => {
       : `${static_path}/fonts`
   }
 
+  const libMediaPath = () => {
+    return import.meta.env.VITE_LITE === "true"
+      ? npm(pkgName, pkgVersion, "dist/static/libmedia")
+      : `${static_path}/libmedia`
+  }
+
   // Office preview libs — always served from resource CDN (not bundled locally)
   const pptBasePath = () => res("ppt.js")
   const docxPreviewPath = () => res("docxjs/dist/docx-preview.min.js")
@@ -86,6 +92,7 @@ export const useCDN = () => {
     libHeifPath,
     libAssPath,
     fontsPath,
+    libMediaPath,
     pptBasePath,
     docxPreviewPath,
     excelJSPath,

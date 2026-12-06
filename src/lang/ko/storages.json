@@ -1,0 +1,119 @@
+{
+  "common": {
+    "api_proxy_mode": "업스트림 API 프록시",
+    "api_proxy_mode-tips": "로그인, 토큰 갱신 및 파일 관리를 포함하여 이 저장소의 HTTP/HTTPS API 요청을 제어합니다. 시스템 설정은 OpenList proxy_address를 먼저 사용하고, 그다음 HTTP_PROXY / HTTPS_PROXY / NO_PROXY 환경 변수를 사용합니다. 비활성화를 선택하면 강제로 직접 연결합니다.",
+    "api_proxy_modes": {
+      "disabled": "비활성화",
+      "system": "시스템 설정 따르기",
+      "manual": "수동"
+    },
+    "api_proxy_url": "API 프록시 URL",
+    "api_proxy_url-tips": "수동 프록시 URL (예: http://127.0.0.1:7890 또는 socks5://user:password@host:1080). HTTP, HTTPS, SOCKS5 및 SOCKS5H를 지원합니다.",
+    "transfer_proxy_mode": "업스트림 파일 전송 프록시",
+    "transfer_proxy_mode-tips": "OpenList가 수행하는 HTTP/HTTPS 파일 업로드 및 다운로드를 제어합니다. 시스템 설정은 proxy_address를 먼저 사용한 뒤 프록시 환경 변수를 사용합니다. 기존 직링크, 브라우저 전송 및 외부 다운로드 프록시 서버는 현재 동작을 유지합니다. 네이티브 FTP/SFTP/SMB 연결에는 영향을 주지 않습니다.",
+    "transfer_proxy_modes": {
+      "disabled": "비활성화",
+      "system": "시스템 설정 따르기",
+      "manual": "수동"
+    },
+    "transfer_proxy_url": "파일 전송 프록시 URL",
+    "transfer_proxy_url-tips": "수동 프록시 URL (예: http://127.0.0.1:7890 또는 socks5://user:password@host:1080). HTTP, HTTPS, SOCKS5 및 SOCKS5H를 지원합니다.",
+    "proxy_url_required": "수동으로 설정된 각 프록시에 대해 프록시 URL을 입력하세요.",
+    "export": "내보내기",
+    "export_title": "저장소를 JSON으로 내보내기",
+    "export_tips": "위의 저장소 JSON을 복사해 주세요.",
+    "import": "가져오기",
+    "import_title": "JSON에서 저장소 가져오기",
+    "import_success": "성공적으로 가져왔습니다!",
+    "import_tips": "가져올 내보낸 저장소 JSON을 붙여넣으세요.",
+    "mount_path": "마운트 경로",
+    "mount_path-tips": "마운트할 경로로, 고유해야 하며 중복될 수 없습니다",
+    "driver": "드라이버",
+    "order": "정렬 순서",
+    "order-tips": "정렬에 사용됩니다",
+    "usage": "사용량",
+    "status": "상태",
+    "remark": "비고",
+    "cache_expiration": "캐시 만료 시간",
+    "cache_expiration-tips": "이 저장소의 캐시 만료 시간 (분)",
+    "custom_cache_policies": "사용자 지정 캐시 정책",
+    "custom_cache_policies-tips": "이 저장소의 캐시 만료 규칙 (분)",
+    "down_proxy_url": "다운로드 프록시 URL",
+    "disable_proxy_sign": "프록시 서명 비활성화",
+    "disable_proxy_sign-tips": "다운로드 프록시 URL에 대한 서명을 비활성화합니다",
+    "web_proxy": "웹 프록시",
+    "webdav_policy": "WebDAV 정책",
+    "proxy_range": "프록시 Range 지원",
+    "proxy_range-tips": "프록시를 활성화해야 합니다",
+    "webdav_policys": {
+      "302_redirect": "302 리디렉션",
+      "use_proxy_url": "프록시 URL 사용",
+      "native_proxy": "네이티브 프록시"
+    },
+    "order_by": "정렬 기준",
+    "order_bys": {
+      "name": "이름",
+      "size": "크기",
+      "modified": "수정일"
+    },
+    "order_direction": "정렬 방향",
+    "order_directions": {
+      "asc": "오름차순",
+      "desc": "내림차순"
+    },
+    "extract_folder": "폴더 순서",
+    "extract_folders": {
+      "front": "폴더 맨 위",
+      "back": "폴더 맨 아래"
+    },
+    "enable_sign": "서명 활성화",
+    "disable_index": "색인 비활성화"
+  },
+  "table_fields": {
+    "status": {
+      "work": "작동 중",
+      "disabled": "비활성화됨"
+    }
+  },
+  "other": {
+    "start_load_success": "불러오기 시작",
+    "load_all": "모두 다시 불러오기",
+    "filter_by_driver": "드라이버별 필터",
+    "table_layout": "테이블 레이아웃"
+  },
+  "asmrone": {
+    "title": "ASMR.ONE 동기화",
+    "policy": "성공적으로 가져온 파일 트리는 영구적으로 저장됩니다. 일반 새로고침은 캐시를 읽으며, 작품 새로고침 시 다시 가져옵니다. 커버는 URL만 저장하며 미디어 콘텐츠는 캐시하지 않습니다.",
+    "request_failed": "동기화 상태를 읽을 수 없습니다. 다시 시도해 주세요.",
+    "disabled": "먼저 이 저장소를 활성화하고 불러오세요.",
+    "never": "아직 완료되지 않음",
+    "paused": "백그라운드 작업 일시정지됨",
+    "idle": "작업 대기 중",
+    "tracks": "파일 트리 캐시 중",
+    "incremental": "새 작품 동기화 중",
+    "full": "전체 카탈로그 확인 중",
+    "works": "작품 수",
+    "cached": "캐시된 파일 트리",
+    "pending": "대기 중",
+    "failed": "실패",
+    "cache_size": "디스크 캐시",
+    "pages": "카탈로그 페이지",
+    "last_sync": "최근 카탈로그 동기화",
+    "next_sync": "다음 카탈로그 동기화",
+    "last_full": "최근 전체 확인",
+    "next_full": "다음 전체 확인",
+    "pause": "백그라운드 작업 일시정지",
+    "resume": "백그라운드 작업 재개",
+    "incremental_action": "지금 새 작품 동기화",
+    "full_action": "전체 카탈로그 확인",
+    "retry_action": "실패한 작업 다시 시도",
+    "work_id": "RJID 또는 API 작품 ID",
+    "refresh_work": "이 작품의 파일 트리 새로고침",
+    "api_url": "API 주소",
+    "cache_root": "캐시 루트 디렉터리",
+    "requests_per_second": "초당 메타데이터 요청 수",
+    "sync_hours": "카탈로그 동기화 간격 (시간)",
+    "full_sync_days": "전체 카탈로그 확인 간격 (일)",
+    "root_folder_path": "루트 폴더 경로"
+  }
+}

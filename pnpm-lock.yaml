@@ -26,6 +26,9 @@ importers:
       '@kobalte/core':
         specifier: ^0.13.14
         version: 0.13.14(solid-js@1.9.15)
+      '@libmedia/avplayer-ui':
+        specifier: 1.4.0
+        version: 1.4.0
       '@monaco-editor/loader':
         specifier: 1.7.0
         version: 1.7.0
@@ -119,6 +122,9 @@ importers:
       monaco-editor:
         specifier: 0.57.0
         version: 0.57.0
+      mp4box:
+        specifier: ^2.6.0
+        version: 2.6.0
       mpegts.js:
         specifier: github:OpenListTeam/mpegts.js#1e51e0f6f918cf08e05dfae9c7bfcf658d6b4ac2
         version: https://codeload.github.com/OpenListTeam/mpegts.js/tar.gz/1e51e0f6f918cf08e05dfae9c7bfcf658d6b4ac2
@@ -1279,6 +1285,45 @@ packages:
     peerDependencies:
       solid-js: ^1.8.8
 
+  '@libmedia/audioresample@1.4.0':
+    resolution: {integrity: sha512-ZgYevmSUtUY4hPVtm13Ub2Vkxqd65hii6bT0bLNkugNHgN6UOQK44MqQUh0Swt+LYwoh4bn+0nRMVZkqZmEcQA==}
+
+  '@libmedia/audiostretchpitch@1.4.0':
+    resolution: {integrity: sha512-BjGKCPcDCIEkpSWGg6KOWQr5J5mdbLtTfuxPG2deAkzWYEq/2rjpQHEhO7JA1ZMq9dfCN8Zu+5EToe6fhp2AKg==}
+
+  '@libmedia/avcodec@1.4.0':
+    resolution: {integrity: sha512-NEc3skxa/zirYwk7r8/3bbSV9eUe/a8XsV4DDr/iUi8jblgXGUqjfL4gest7pw2QETcPCKZ3gKWj1U8SUaTDYA==}
+
+  '@libmedia/avformat@1.4.0':
+    resolution: {integrity: sha512-Qa1G63H5Bms7kjdb2wZ//7fv3cKA5z9Vtpae6bFzK2APku8l9oVLRYBEjgCZb9leiEG2V5Cgu554zhrYhRJixg==}
+
+  '@libmedia/avnetwork@1.4.0':
+    resolution: {integrity: sha512-tsG08l5Gk7dPSRVabxwmkFjLvreHcE/d2GFOViKIfaHgdibA2IxqTEvK+0LWTOi1rh0pMmP5Ad5Re1dAujALvA==}
+
+  '@libmedia/avpipeline@1.4.0':
+    resolution: {integrity: sha512-jGx8gTJkndijw06E+Pe0DSMzD+LVVcmGeFXFPn4q3MJ3VkdCZxPrauG4kh/9H5DusV6KzNnvUYjW3xucbmcCJw==}
+
+  '@libmedia/avplayer-ui@1.4.0':
+    resolution: {integrity: sha512-ErsRo5neZ9M8BQaHU53qzrxPwUXqPhcvI7OgRLjBjYUQh1hDaDqqQWHeXVkX+ueVycWtHCk5vW8npT4M/EMc+g==}
+
+  '@libmedia/avplayer@1.4.0':
+    resolution: {integrity: sha512-zoKPCjAfj/A8qq3RI5ZtItqfKHAGCttPhKiPYhqjLUZS9nUc4mD24Y0bY7rkK2ILg1Par3UohNCbMDf49PRiAg==}
+
+  '@libmedia/avprotocol@1.4.0':
+    resolution: {integrity: sha512-dDsXjIjeOIC80fGZulbPz96ap0JLUizHKMlQCy/lBRREgqmYuspDpY0lL2SW5/gz3rsWTzbOr3E7Vz2laCWX8g==}
+
+  '@libmedia/avrender@1.4.0':
+    resolution: {integrity: sha512-78dtVHDxaK6htdKGhPUgV7ghoYK6giTz3ajCrpCHeN9cglBaWSLne2XHmQH3kYZGGBO2C5FPiLZ03xbwoJHF8g==}
+
+  '@libmedia/avutil@1.4.0':
+    resolution: {integrity: sha512-tvQ5bUTI/PuqycXLUClxMpxdsctn5Anr/9P9RYHHlSTjIyq9cq74QnyYnGTq4bummgkV0bFtwzrfkzSxqohQ0g==}
+
+  '@libmedia/cheap@1.4.0':
+    resolution: {integrity: sha512-W0GvF8AFQvz9XPcOMfuo52JPqkZrCJcQhOutvR96bKqmSkbPkzwsbAkkMUjtlLAiIixXvLF1fm3qaSVT2gD/Ig==}
+
+  '@libmedia/common@2.4.0':
+    resolution: {integrity: sha512-1Ch+mH5VVqFuDydgE5iPzy86mQid6z8N0YgmvZllFTwYn5pcd9mTmVu591QdDfvxHTPVg98FNozCVwYrLIzaTw==}
+
   '@mermaid-js/parser@1.2.1':
     resolution: {integrity: sha512-n12NohV3mrUyUL2o93IgG/ifeW9FTyeJn3zDxkhwa8MJ9Fxg3HQMlA3RiGmD/3UnJvheztkjjQAjA2T4LmUcpw==}
 
@@ -1861,6 +1906,12 @@ packages:
   asciinema-player@3.17.0:
     resolution: {integrity: sha512-JbjNJmA2TLIeYNaOEja+kVSzXadKoqpIzVVmfBGNj2DmdtE/vExBCnkE8NYEcpaQcDvUYg8Ltt0urT80frACmw==}
 
+  ass-compiler@0.1.16:
+    resolution: {integrity: sha512-t6RvH8ebL47t5a62XcrxMwxh1JQoOykydpT5bSVqqf9HA9/rbFl+9JgckBVTA5QdvfwuhYD5yrSc2n3u1tsjhA==}
+
+  assjs@0.1.11:
+    resolution: {integrity: sha512-v7oLtM82shGpFppZ1bKedAp1IC3RBAC7dNGRKgo59Xr1mZKDfpYz2W2zyP1jeiYHxnBUgApZkdVLHahVX0nmXQ==}
+
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
@@ -2012,6 +2063,10 @@ packages:
 
   comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
+
+  commander@13.1.0:
+    resolution: {integrity: sha512-/rFeCpNJQbhSZjGVwO9RFV3xPqbnERS8MmIQzCtD/zl6gpJuV/bMLuN92oG3F7d8oDEHHRrujSXNUr8fpjntKw==}
+    engines: {node: '>=18'}
 
   commander@2.20.3:
     resolution: {integrity: sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ==}
@@ -2930,6 +2985,10 @@ packages:
   monaco-editor@0.57.0:
     resolution: {integrity: sha512-5BkI9KGoqrNvBGUe15/QlZq3OooZ8WLg1AxTpaqHRCP3HNpzPPZKE2EDz8M7c+VRmCeUw1Brp4cx/PWm3kI/5A==}
 
+  mp4box@2.6.0:
+    resolution: {integrity: sha512-qsq+0GXcZfbrDpG6CrSsooha4R9+lMBnYGaaIjKgD/7dSddyERe9Q2FaGceXFvGfRLuAJkFrbI6MOZZInAVpGQ==}
+    engines: {node: '>=20.8.1'}
+
   mpegts.js@https://codeload.github.com/OpenListTeam/mpegts.js/tar.gz/1e51e0f6f918cf08e05dfae9c7bfcf658d6b4ac2:
     resolution: {gitHosted: true, integrity: sha512-o+XY4uWTcXr6aDJOf6Et+zuWexpBYZxBCmn2tYI5+VWToK5Do6ueEc0c4xuetKA/MyvbavInkGZBgHLevEpfhw==, tarball: https://codeload.github.com/OpenListTeam/mpegts.js/tar.gz/1e51e0f6f918cf08e05dfae9c7bfcf658d6b4ac2}
     version: 1.8.1
@@ -3561,6 +3620,9 @@ packages:
   yargs@15.4.1:
     resolution: {integrity: sha512-aePbxDmcYW++PaqBsJ+HYUFwCdv4LVvdnhBy78E57PIor8/OVvhMrADFFEDh8DHDFRv/O9i3lPhsENjO7QX0+A==}
     engines: {node: '>=8'}
+
+  yox@1.0.0-alpha.408:
+    resolution: {integrity: sha512-70L2L4E4VAYJSR3f6XRSjtpIqD5E6gV6/Daw7nP8lYkk0bPmMO8xb1HNmr6IK0GmqJk7I1zA87nz2yoIXotB1Q==}
 
   zimmerframe@1.1.4:
     resolution: {integrity: sha512-B58NGBEoc8Y9MWWCQGl/gq9xBCe4IiKM0a2x7GZdQKOW5Exr8S1W24J6OgM1njK8xCRGvAJIL/MxXHf6SkmQKQ==}
@@ -4841,6 +4903,97 @@ snapshots:
       '@solid-primitives/utils': 6.4.1(solid-js@1.9.15)
       solid-js: 1.9.15
 
+  '@libmedia/audioresample@1.4.0':
+    dependencies:
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/audiostretchpitch@1.4.0':
+    dependencies:
+      '@libmedia/cheap': 1.4.0
+
+  '@libmedia/avcodec@1.4.0':
+    dependencies:
+      '@libmedia/avformat': 1.4.0
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avformat@1.4.0':
+    dependencies:
+      '@libmedia/avcodec': 1.4.0
+      '@libmedia/avprotocol': 1.4.0
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avnetwork@1.4.0':
+    dependencies:
+      '@libmedia/avformat': 1.4.0
+      '@libmedia/avprotocol': 1.4.0
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avpipeline@1.4.0':
+    dependencies:
+      '@libmedia/audioresample': 1.4.0
+      '@libmedia/audiostretchpitch': 1.4.0
+      '@libmedia/avcodec': 1.4.0
+      '@libmedia/avformat': 1.4.0
+      '@libmedia/avnetwork': 1.4.0
+      '@libmedia/avprotocol': 1.4.0
+      '@libmedia/avrender': 1.4.0
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avplayer-ui@1.4.0':
+    dependencies:
+      '@libmedia/avplayer': 1.4.0
+      yox: 1.0.0-alpha.408
+
+  '@libmedia/avplayer@1.4.0':
+    dependencies:
+      '@libmedia/audioresample': 1.4.0
+      '@libmedia/audiostretchpitch': 1.4.0
+      '@libmedia/avcodec': 1.4.0
+      '@libmedia/avformat': 1.4.0
+      '@libmedia/avnetwork': 1.4.0
+      '@libmedia/avpipeline': 1.4.0
+      '@libmedia/avprotocol': 1.4.0
+      '@libmedia/avrender': 1.4.0
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+      ass-compiler: 0.1.16
+      assjs: 0.1.11
+
+  '@libmedia/avprotocol@1.4.0':
+    dependencies:
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avrender@1.4.0':
+    dependencies:
+      '@libmedia/avutil': 1.4.0
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/avutil@1.4.0':
+    dependencies:
+      '@libmedia/cheap': 1.4.0
+      '@libmedia/common': 2.4.0
+
+  '@libmedia/cheap@1.4.0':
+    dependencies:
+      '@libmedia/common': 2.4.0
+      commander: 13.1.0
+
+  '@libmedia/common@2.4.0': {}
+
   '@mermaid-js/parser@1.2.1':
     dependencies:
       '@chevrotain/types': 11.1.2
@@ -5427,6 +5580,10 @@ snapshots:
       solid-js: 1.9.15
       solid-transition-group: 0.2.3(solid-js@1.9.15)
 
+  ass-compiler@0.1.16: {}
+
+  assjs@0.1.11: {}
+
   asynckit@0.4.0: {}
 
   axios@1.20.0(debug@4.4.3):
@@ -5580,6 +5737,8 @@ snapshots:
       delayed-stream: 1.0.0
 
   comma-separated-tokens@2.0.3: {}
+
+  commander@13.1.0: {}
 
   commander@2.20.3: {}
 
@@ -6708,6 +6867,8 @@ snapshots:
       dompurify: 3.4.15
       marked: 14.0.0
 
+  mp4box@2.6.0: {}
+
   mpegts.js@https://codeload.github.com/OpenListTeam/mpegts.js/tar.gz/1e51e0f6f918cf08e05dfae9c7bfcf658d6b4ac2:
     dependencies:
       es6-promise: 4.2.8
@@ -7371,6 +7532,8 @@ snapshots:
       which-module: 2.0.1
       y18n: 4.0.3
       yargs-parser: 18.1.3
+
+  yox@1.0.0-alpha.408: {}
 
   zimmerframe@1.1.4: {}
 

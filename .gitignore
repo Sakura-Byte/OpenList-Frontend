@@ -1,7 +1,5 @@
 node_modules
 dist
-/src/lang/*
-!/src/lang/en/
 .DS_Store
 .idea
 .test
@@ -14,3 +12,4 @@ dist
 /test-results/
 /coverage/
 .env*.local
+.cache/

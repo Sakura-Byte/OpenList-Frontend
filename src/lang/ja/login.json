@@ -1,0 +1,13 @@
+{
+  "login_to": "ログイン先:",
+  "username-tips": "ユーザー名を入力",
+  "password-tips": "パスワードを入力",
+  "otp-tips": "OTP コードを入力",
+  "remember": "ログイン情報を記憶",
+  "forget": "パスワードをお忘れですか？",
+  "forget_url": "https://doc.oplist.org/faq/howto#how-to-get-password-if-i-forget-it",
+  "clear": "クリア",
+  "login": "ログイン",
+  "use_guest": "ゲストとして閲覧",
+  "success": "ログインしました"
+}

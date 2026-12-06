@@ -1,5 +1,12 @@
 {
   "home": {
+    "preview": {
+      "player_engine_auto": "自动引擎",
+      "player_engine_standard": "标准硬解 (ArtPlayer)",
+      "player_engine_compat": "兼容解码 (AV1/MKV)",
+      "switched_to_compat": "检测到当前设备不支持硬解该编码，已自动切换至兼容解码引擎",
+      "transferit_multithread": "Transfer.it 多线程预载"
+    },
     "layouts": {
       "switch": "切换视图",
       "poster": "海报视图"

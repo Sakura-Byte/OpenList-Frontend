@@ -1,0 +1,1902 @@
+{
+  "115 Cloud": {
+    "cookie": "Cookie",
+    "cookie-tips": "QRコードトークンまたは Cookie のいずれかが必須です",
+    "limit_rate": "レート制限",
+    "limit_rate-tips": "すべての API リクエストのレートを制限します（[limit]r/1s）",
+    "page_size": "ページサイズ",
+    "page_size-tips": "115 ドライバーの一覧 API の1ページあたりの取得件数",
+    "qrcode_source": "QRコード端末種別",
+    "qrcode_source-tips": "QRコードの端末を選択します（デフォルト: Linux）",
+    "qrcode_sources": {
+      "alipaymini": "Alipay ミニプログラム",
+      "android": "Android",
+      "ios": "iOS",
+      "qandroid": "QAndroid",
+      "tv": "TV",
+      "web": "Web",
+      "wechatmini": "WeChat ミニプログラム"
+    },
+    "qrcode_token": "QRコードトークン",
+    "qrcode_token-tips": "QRコードトークンまたは Cookie のいずれかが必須です",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "115 Open": {
+    "access_token": "アクセストークン",
+    "limit_rate": "レート制限",
+    "limit_rate-tips": "すべての API リクエストのレートを制限します（[limit]r/1s）",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "file_name": "ファイル名",
+      "file_size": "ファイルサイズ",
+      "file_type": "ファイル種別",
+      "user_utime": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "page_size": "ページサイズ",
+    "page_size-tips": "115 Open ドライバーの一覧 API の1ページあたりの取得件数",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "115 Share": {
+    "cookie": "Cookie",
+    "cookie-tips": "QRコードトークンまたは Cookie のいずれかが必須です",
+    "limit_rate": "レート制限",
+    "limit_rate-tips": "すべての API リクエストのレートを制限します（1r/[limit_rate]s）",
+    "page_size": "ページサイズ",
+    "page_size-tips": "115 ドライバーの一覧 API の1ページあたりの取得件数",
+    "qrcode_source": "QRコード端末種別",
+    "qrcode_source-tips": "QRコードの端末を選択します（デフォルト: Linux）",
+    "qrcode_sources": {
+      "alipaymini": "Alipay ミニプログラム",
+      "android": "Android",
+      "ios": "iOS",
+      "qandroid": "QAndroid",
+      "tv": "TV",
+      "web": "Web",
+      "wechatmini": "WeChat ミニプログラム"
+    },
+    "qrcode_token": "QRコードトークン",
+    "qrcode_token-tips": "QRコードトークンまたは Cookie のいずれかが必須です",
+    "receive_code": "抽出コード",
+    "receive_code-tips": "115 共有リンクの抽出コード",
+    "root_folder_id": "ルートフォルダ ID",
+    "share_code": "共有コード",
+    "share_code-tips": "115 共有リンクの共有コード"
+  },
+  "123 Open": {
+    "AccessToken": "アクセストークン",
+    "ClientID": "クライアント ID",
+    "ClientSecret": "クライアントシークレット",
+    "DirectLink": "直リンクを使用",
+    "DirectLink-tips": "ファイルダウンロード時に直リンクを使用します",
+    "DirectLinkPrivateKey": "直リンク認証秘密鍵",
+    "DirectLinkPrivateKey-tips": "URL 認証が有効な場合に使用する直リンクの秘密鍵",
+    "DirectLinkValidDuration": "直リンク有効期間",
+    "DirectLinkValidDuration-tips": "分単位（URL 認証が有効な場合）",
+    "RefreshToken": "リフレッシュトークン",
+    "UploadThread": "アップロードスレッド数",
+    "UploadThread-tips": "アップロードに使用するスレッド数",
+    "api_url_address": "API URL アドレス",
+    "root_folder_id": "ルートフォルダ ID",
+    "use_online_api": "オンライン API を使用"
+  },
+  "123Pan": {
+    "UploadThread": "アップロードスレッド数",
+    "UploadThread-tips": "アップロードに使用するスレッド数",
+    "password": "パスワード",
+    "platform": "プラットフォーム",
+    "platform-tips": "API リクエストと共に送信されるプラットフォームヘッダー値",
+    "root_folder_id": "ルートフォルダ ID",
+    "username": "ユーザー名"
+  },
+  "123PanLink": {
+    "origin_urls": "元 URL",
+    "origin_urls-tips": "形式:FolderName:\n  [FileSize:][Modified:]Url",
+    "private_key": "秘密鍵",
+    "uid": "UID",
+    "valid_duration": "有効期間",
+    "valid_duration-tips": "分単位"
+  },
+  "123PanShare": {
+    "accesstoken": "アクセストークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "sharekey": "共有キー",
+    "sharepassword": "共有パスワード"
+  },
+  "139Yun": {
+    "authorization": "認証トークン (Authorization)",
+    "authorization-tips": "Authorization は単独で使用できます。空の場合は mail_cookies のみで高速ログイン、または mail_cookies + ユーザー名 + パスワードで通常ログインにフォールバックします。",
+    "cloud_id": "Cloud ID",
+    "custom_upload_part_size": "カスタムアップロードパートサイズ",
+    "custom_upload_part_size-tips": "0 で自動設定",
+    "link_id": "共有リンク ID",
+    "link_id-tips": "複数の共有はカンマまたは改行で区切ります。パスワード付き共有は link_id#password 形式で指定してください。",
+    "mail_cookies": "メール Cookie",
+    "mail_cookies-tips": "ログイン認証に使用する mail.139.com の Cookie。",
+    "password": "パスワード",
+    "password-tips": "mail_cookies と併用してパスワードログインにフォールバックする場合のみ必要です。",
+    "report_real_size": "実際のサイズを報告",
+    "report_real_size-tips": "有効にするとアップロード時に実際のファイルサイズを報告します",
+    "root_folder_id": "ルートフォルダ ID",
+    "sms_code": "SMS 認証コード",
+    "sms_code-tips": "OpenList が 139 メール SMS 認証コードの送信を通知した後にのみ入力し、ストレージを再度保存してください。",
+    "type": "種類",
+    "types": {
+      "family": "ファミリークラウド",
+      "group": "共有グループ",
+      "personal": "パーソナルクラウド",
+      "personal_new": "新パーソナルドライブ",
+      "share": "共有"
+    },
+    "use_large_thumbnail": "大きいサムネイルを使用",
+    "use_large_thumbnail-tips": "画像に大きいサムネイルを使用します",
+    "use_old_stream_upload": "旧ストリームアップロードを使用",
+    "use_old_stream_upload-tips": "従来のストリームアップロード方式を使用します（クイックアップロード非対応）",
+    "user_domain_id": "ユーザードメイン ID",
+    "user_domain_id-tips": "Cookie 内の ud_id 値。ディスク使用量を表示する場合に入力します",
+    "username": "ユーザー名",
+    "username-tips": "mail_cookies と併用してパスワードログインにフォールバックする場合のみ必要です。"
+  },
+  "189Cloud": {
+    "cookie": "Cookie",
+    "cookie-tips": "CAPTCHA が必要な場合は Cookie を入力してください",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "username": "ユーザー名"
+  },
+  "189CloudPC": {
+    "access_token": "アクセストークン",
+    "family_id": "ファミリー ID",
+    "family_transfer": "ファミリー転送",
+    "generate_torrent": "Torrent を生成",
+    "generate_torrent-tips": "アップロード後に CAS 拡張子付きの Torrent ファイルを生成します",
+    "login_type": "ログイン方式",
+    "login_types": {
+      "password": "パスワード",
+      "qrcode": "QRコード"
+    },
+    "no_use_ocr": "OCR を使用しない",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "filename": "ファイル名",
+      "filesize": "ファイルサイズ",
+      "lastOpTime": "最終操作日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "password": "パスワード",
+    "rapid_upload": "クイックアップロード",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "アカウントを切り替える場合は、この項目を空にしてください",
+    "root_folder_id": "ルートフォルダ ID",
+    "type": "種類",
+    "types": {
+      "family": "ファミリー",
+      "personal": "パーソナル"
+    },
+    "upload_method": "アップロード方式",
+    "upload_methods": {
+      "old": "旧方式",
+      "rapid": "クイック",
+      "stream": "ストリーム"
+    },
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32",
+    "username": "ユーザー名",
+    "validate_code": "認証コード"
+  },
+  "189CloudTV": {
+    "access_token": "アクセストークン",
+    "family_id": "ファミリー ID",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "filename": "ファイル名",
+      "filesize": "ファイルサイズ",
+      "lastOpTime": "最終操作日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "rapid_upload": "クイックアップロード",
+    "root_folder_id": "ルートフォルダ ID",
+    "type": "種類",
+    "types": {
+      "family": "ファミリー",
+      "personal": "パーソナル"
+    },
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32"
+  },
+  "AList V3": {
+    "forward_archive_requests": "アーカイブリクエストを転送",
+    "meta_password": "メタパスワード",
+    "pass_ip_to_upsteam": "IP をアップストリームへ転送",
+    "pass_ua_to_upsteam": "UA をアップストリームへ転送",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "token": "トークン",
+    "url": "URL",
+    "username": "ユーザー名"
+  },
+  "AliDoc": {
+    "cookie": "Cookie",
+    "cookie-tips": "DingTalk ドキュメントの Web Cookie",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "Alias": {
+    "details_pass_through": "詳細情報をパススルー",
+    "download_concurrency": "ダウンロード同時実行数",
+    "download_concurrency-tips": "プロキシを有効にする必要があります",
+    "download_part_size": "ダウンロードパートサイズ",
+    "download_part_size-tips": "プロキシを有効にする必要があります。単位: KB",
+    "file_consistency_check": "ファイル整合性チェック",
+    "paths": "パス",
+    "provider_pass_through": "プロバイダー情報をパススルー",
+    "put_conflict_policy": "配置時の競合ポリシー",
+    "put_conflict_policy-tips": "アップロード、コピー、移動、または解凍時にバックエンドのパスが重複した場合の動作を設定します。",
+    "put_conflict_policys": {
+      "all": "すべての競合パスに配置",
+      "all_strict": "完全競合パスのみ許可",
+      "deterministic": "一意なパスのみ許可",
+      "deterministic_or_all": "一意なパスと完全競合パスの両方を許可",
+      "disabled": "配置を無効化",
+      "first": "最初の競合パスに配置",
+      "quota": "残容量に基づく重み付きランダム負荷分散",
+      "quota_strict": "残容量に基づく厳密な重み付きランダム負荷分散",
+      "random": "ランダム負荷分散"
+    },
+    "read_conflict_policy": "読み取り時の競合ポリシー",
+    "read_conflict_policys": {
+      "all": "パート単位で負荷分散",
+      "first": "最初の競合パスに対応するファイルを取得",
+      "random": "ファイル単位で負荷分散"
+    },
+    "write_conflict_policy": "書き込み時の競合ポリシー",
+    "write_conflict_policy-tips": "名前の変更、削除、またはディレクトリ作成時にバックエンドのパスが重複した場合の動作を設定します。",
+    "write_conflict_policys": {
+      "all": "すべての競合パスに書き込み",
+      "all_strict": "完全競合パスのみ許可",
+      "deterministic": "一意なパスのみ許可",
+      "deterministic_or_all": "一意なパスと完全競合パスの両方を許可",
+      "disabled": "書き込みを無効化",
+      "first": "最初の競合パスに書き込み"
+    }
+  },
+  "Aliyundrive": {
+    "internal_upload": "内部アップロード",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created_at": "作成日時",
+      "name": "名前",
+      "size": "サイズ",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "ASC": "昇順",
+      "DESC": "降順"
+    },
+    "rapid_upload": "クイックアップロード",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "AliyundriveOpen": {
+    "alipan_type": "Alipan 種別",
+    "alipan_types": {
+      "alipanTV": "AlipanTV",
+      "default": "デフォルト"
+    },
+    "api_url_address": "API URL アドレス",
+    "callback_concurrency": "コールバック同時実行数",
+    "callback_concurrency-tips": "Aliyun ユーザー間で共有されるアクティブなプロキシダウンロードの上限",
+    "client_id": "クライアント ID",
+    "client_id-tips": "お持ちでない場合は空欄にしてください",
+    "client_secret": "クライアントシークレット",
+    "client_secret-tips": "お持ちでない場合は空欄にしてください",
+    "drive_type": "ドライブ種別",
+    "drive_types": {
+      "backup": "バックアップドライブ",
+      "default": "デフォルト",
+      "resource": "リソースドライブ"
+    },
+    "internal_upload": "内部アップロード",
+    "internal_upload-tips": "北京リージョンの Aliyun ECS を使用している場合、有効にするとアップロード速度が向上します",
+    "livp_download_format": "Livp ダウンロード形式",
+    "livp_download_formats": {
+      "jpeg": "JPEG",
+      "mov": "MOV"
+    },
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created_at": "作成日時",
+      "name": "名前",
+      "size": "サイズ",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "ASC": "昇順",
+      "DESC": "降順"
+    },
+    "rapid_upload": "クイックアップロード",
+    "rapid_upload-tips": "このオプションを有効にするとファイルが一度サーバーへアップロードされるため、進捗表示が正確ではなくなります",
+    "refresh_token": "リフレッシュトークン",
+    "remove_way": "削除方法",
+    "remove_ways": {
+      "delete": "完全削除",
+      "trash": "ゴミ箱へ移動"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "use_online_api": "オンライン API を使用"
+  },
+  "AliyundriveShare": {
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created_at": "作成日時",
+      "name": "名前",
+      "size": "サイズ",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "ASC": "昇順",
+      "DESC": "降順"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "share_id": "共有 ID",
+    "share_pwd": "共有パスワード"
+  },
+  "AutoIndex": {
+    "ignore_file_names": "無視するファイル名",
+    "item_xpath": "エントリ XPath",
+    "modified_time_format": "更新日時のフォーマット",
+    "modified_time_format-tips": "Go の基準時刻「Mon Jan 2 15:04:05 -0700 MST 2006」の形式で指定してください",
+    "modified_xpath": "更新時刻 XPath",
+    "name_xpath": "ファイル名 XPath",
+    "size_xpath": "ファイルサイズ XPath",
+    "url": "URL"
+  },
+  "Azure Blob Storage": {
+    "access_key": "アクセスキー",
+    "access_key-tips": "認証に使用する Azure Storage のアクセスキー。https://learn.microsoft.com/azure/storage/common/storage-account-keys-manage",
+    "container_name": "コンテナー名",
+    "container_name-tips": "Azure Storage のコンテナー名（Azure Portal で作成）。https://learn.microsoft.com/azure/storage/blobs/blob-containers-portal",
+    "endpoint": "エンドポイント",
+    "endpoint-tips": "例: https://accountname.blob.core.windows.net/。一意のストレージアカウント名（3〜24文字の数字と英小文字のみ）を含む Azure Storage の完全なエンドポイント URL。",
+    "root_folder_path": "ルートフォルダパス",
+    "sign_url_expire": "署名付き URL の有効期限",
+    "sign_url_expire-tips": "SAS URL の有効期限（時間単位）。"
+  },
+  "BaiduNetdisk": {
+    "api_url_address": "API URL アドレス",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "custom_crack_ua": "カスタム非公式 UA",
+    "custom_upload_part_size": "カスタムアップロードパートサイズ",
+    "custom_upload_part_size-tips": "0 で自動設定",
+    "download_api": "ダウンロード API",
+    "download_apis": {
+      "crack": "非公式",
+      "crack_video": "非公式（動画専用）",
+      "official": "公式"
+    },
+    "low_bandwith_upload_mode": "低帯域アップロードモード",
+    "only_list_video_file": "動画ファイルのみ表示",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "name": "名前",
+      "size": "サイズ",
+      "time": "日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_path": "ルートフォルダパス",
+    "upload_api": "アップロード API",
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32",
+    "upload_timeout": "アップロードタイムアウト",
+    "upload_timeout-tips": "チャンクごとのアップロードタイムアウト（秒）",
+    "use_dynamic_upload_api": "動的アップロード API を使用",
+    "use_dynamic_upload_api-tips": "アップロード API ドメインを動的に取得します。取得に失敗した場合は「アップロード API」設定をフォールバックとして使用します",
+    "use_online_api": "オンライン API を使用"
+  },
+  "BaiduPhoto": {
+    "album_id": "アルバム ID",
+    "cookie": "Cookie",
+    "delete_origin": "元ファイルを削除",
+    "show_type": "表示タイプ",
+    "show_types": {
+      "root": "ルート",
+      "root_only_album": "ルート配下のアルバムのみ",
+      "root_only_file": "ルート配下のファイルのみ"
+    },
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32"
+  },
+  "Bunny Storage": {
+    "access_key": "アクセスキー",
+    "cdn_base_url": "CDN ベース URL",
+    "cdn_token_include_ip": "CDN トークンに IP を含める",
+    "cdn_token_key": "CDN トークンキー",
+    "cdn_token_method": "CDN トークン方式",
+    "cdn_token_methods": {
+      "hmac_sha256": "HMAC SHA256",
+      "sha256": "SHA256"
+    },
+    "endpoint": "エンドポイント",
+    "placeholder": "プレースホルダー",
+    "root_folder_path": "ルートフォルダパス",
+    "sign_url_expire": "署名付き URL の有効期限",
+    "storage_zone_name": "ストレージゾーン名"
+  },
+  "CNB Releases": {
+    "default_branch": "デフォルトブランチ",
+    "default_branch-tips": "新規リリースのデフォルトブランチ",
+    "repo": "リポジトリ",
+    "root_folder_id": "ルートフォルダ ID",
+    "token": "トークン",
+    "use_tag_name": "タグ名を使用",
+    "use_tag_name-tips": "リリース名の代わりにタグ名を使用します"
+  },
+  "ChaoXingGroupDrive": {
+    "bbsid": "BBSID",
+    "cookie": "Cookie",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "user_name": "ユーザー名"
+  },
+  "Chunk": {
+    "chunk_large_file_only": "大きいファイルのみ分割",
+    "chunk_large_file_only-tips": "ファイルサイズが part_size より大きい場合のみ分割します",
+    "chunk_prefix": "チャンクプレフィックス",
+    "chunk_prefix-tips": "チャンクフォルダのプレフィックス",
+    "custom_ext": "カスタム拡張子",
+    "num_list_workers": "一覧取得ワーカー数",
+    "part_size": "パートサイズ",
+    "part_size-tips": "バイト単位",
+    "remote_path": "リモートパス",
+    "show_hidden": "隠しファイルを表示",
+    "show_hidden-tips": "隠しディレクトリと隠しファイルを表示します",
+    "store_hash": "ハッシュ値を保存",
+    "thumbnail": "サムネイル",
+    "thumbnail-tips": ".thumbnails フォルダ配下に事前生成されたサムネイルを有効にします"
+  },
+  "Cloudreve": {
+    "address": "アドレス",
+    "cookie": "Cookie",
+    "custom_ua": "カスタム UA",
+    "enable_thumb_and_folder_size": "サムネイルとフォルダサイズを有効化",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "username": "ユーザー名"
+  },
+  "Cloudreve V4": {
+    "access_token": "アクセストークン",
+    "address": "アドレス",
+    "custom_ua": "カスタム UA",
+    "enable_folder_size": "フォルダサイズを有効化",
+    "enable_thumb": "サムネイルを有効化",
+    "enable_version_upload": "バージョンアップロードを有効化",
+    "hide_uploading": "アップロード中のファイルを非表示",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created_at": "作成日時",
+      "name": "名前",
+      "size": "サイズ",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "password": "パスワード",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_path": "ルートフォルダパス",
+    "username": "ユーザー名"
+  },
+  "Crypt": {
+    "directory_name_encryption": "ディレクトリ名の暗号化",
+    "directory_name_encryptions": {
+      "false": "無効",
+      "true": "有効"
+    },
+    "encrypted_suffix": "暗号化サフィックス",
+    "encrypted_suffix-tips": "上級者向け設定です。暗号化されたファイルにこのサフィックスが付与されます",
+    "filename_encoding": "ファイル名エンコーディング",
+    "filename_encoding-tips": "上級者向け設定です",
+    "filename_encodings": {
+      "base32": "Base32",
+      "base32768": "Base32768",
+      "base64": "Base64"
+    },
+    "filename_encryption": "ファイル名の暗号化",
+    "filename_encryptions": {
+      "obfuscate": "難読化",
+      "off": "オフ",
+      "standard": "標準"
+    },
+    "password": "パスワード",
+    "password-tips": "メインパスワード",
+    "remote_path": "リモートパス",
+    "remote_path-tips": "暗号化データが保存される場所です",
+    "salt": "ソルト (Salt)",
+    "salt-tips": "ソルトが何か分からない場合は、第2のパスワードとして扱ってください。任意ですが設定を推奨します",
+    "show_hidden": "隠しファイルを表示",
+    "show_hidden-tips": "隠しディレクトリと隠しファイルを表示します",
+    "thumbnail": "サムネイル",
+    "thumbnail-tips": ".thumbnails フォルダ配下に事前生成されたサムネイルを有効にします"
+  },
+  "Degoo": {
+    "access_token": "アクセストークン",
+    "access_token-tips": "Degoo API のアクセストークン（自動取得されます）",
+    "password": "パスワード",
+    "password-tips": "Degoo アカウントのパスワード",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "トークン自動更新用のリフレッシュトークン（自動取得されます）",
+    "root_folder_id": "ルートフォルダ ID",
+    "username": "ユーザー名",
+    "username-tips": "Degoo アカウントのメールアドレス"
+  },
+  "Doge": {
+    "access_key_id": "アクセスキー ID",
+    "add_filename_to_disposition": "Disposition にファイル名を追加",
+    "add_filename_to_disposition-tips": "Content-Disposition ヘッダーにファイル名を追加します。",
+    "bucket": "バケット",
+    "custom_host": "カスタムホスト",
+    "direct_upload_host": "直接アップロードホスト",
+    "enable_custom_host_presign": "カスタムホストの署名を有効化",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "endpoint": "エンドポイント",
+    "force_path_style": "パス形式を強制",
+    "list_object_version": "オブジェクト一覧 API バージョン",
+    "list_object_versions": {
+      "v1": "V1",
+      "v2": "V2"
+    },
+    "placeholder": "プレースホルダー",
+    "region": "リージョン",
+    "remove_bucket": "バケット名を除外",
+    "remove_bucket-tips": "カスタムホスト使用時にパスからバケット名を除外します。",
+    "root_folder_path": "ルートフォルダパス",
+    "secret_access_key": "シークレットアクセスキー",
+    "session_token": "セッショントークン",
+    "sign_url_expire": "署名付き URL の有効期限",
+    "user_agent": "User-Agent",
+    "user_agent-tips": "S3 リクエスト用のカスタム User-Agent。"
+  },
+  "Doubao": {
+    "cookie": "Cookie",
+    "download_api": "ダウンロード API",
+    "download_apis": {
+      "get_download_info": "ダウンロード情報を取得",
+      "get_file_url": "ファイル URL を取得"
+    },
+    "limit_rate": "レート制限",
+    "limit_rate-tips": "すべての API リクエストのレートを制限します（[limit]r/1s）",
+    "root_folder_id": "ルートフォルダ ID",
+    "upload_thread": "アップロードスレッド数"
+  },
+  "DoubaoNew": {
+    "app_id": "App ID",
+    "app_id-tips": "Doubao App ID",
+    "auth_client_id": "認証クライアント ID",
+    "auth_client_id-tips": "Doubao Biz 認証クライアント ID",
+    "auth_client_type": "認証クライアント種別",
+    "auth_client_type-tips": "Doubao Biz 認証クライアント種別",
+    "auth_scope": "認証スコープ",
+    "auth_scope-tips": "Doubao Biz 認証スコープ",
+    "auth_sdk_source": "認証 SDK ソース",
+    "auth_sdk_source-tips": "Doubao Biz 認証 SDK ソース",
+    "auth_sdk_version": "認証 SDK バージョン",
+    "auth_sdk_version-tips": "Doubao Biz 認証 SDK バージョン",
+    "cookie": "Cookie",
+    "cookie-tips": "Web Cookie",
+    "dpop_key_secret": "DPoP 秘密鍵",
+    "dpop_key_secret-tips": "DPoP トークン生成用の DPoP キーシークレット",
+    "ignore_jwt_check": "JWT チェックを無視",
+    "ignore_jwt_check-tips": "時刻ずれによるエラーを防ぐため JWT チェックを無視するかどうか",
+    "root_folder_id": "ルートフォルダ ID",
+    "share_link": "共有リンク",
+    "share_link-tips": "ダウンロードに共有リンクを使用するかどうか"
+  },
+  "DoubaoShare": {
+    "cookie": "Cookie",
+    "root_folder_path": "ルートフォルダパス",
+    "share_ids": "共有 ID"
+  },
+  "Dropbox": {
+    "RootNamespaceId": "ルート名前空間 ID",
+    "api_url_address": "API URL アドレス",
+    "client_id": "クライアント ID",
+    "client_id-tips": "お持ちでない場合は空欄にしてください",
+    "client_secret": "クライアントシークレット",
+    "client_secret-tips": "お持ちでない場合は空欄にしてください",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_path": "ルートフォルダパス",
+    "use_online_api": "オンライン API を使用"
+  },
+  "Emby": {
+    "api_key": "API キー",
+    "link_method": "リンク方式",
+    "link_methods": {
+      "download": "ダウンロード",
+      "stream": "ストリーム"
+    },
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "url": "URL",
+    "user_id": "ユーザー ID",
+    "username": "ユーザー名"
+  },
+  "FTP": {
+    "address": "アドレス",
+    "cwd_list": "CWD で一覧取得",
+    "cwd_list-tips": "一覧を取得する前にディレクトリへ移動します",
+    "encoding": "エンコーディング",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "username": "ユーザー名"
+  },
+  "FebBox": {
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "page_size": "ページサイズ",
+    "page_size-tips": "FebBox ドライバーの一覧 API の1ページあたりの取得件数",
+    "root_folder_id": "ルートフォルダ ID",
+    "sort_rule": "並び替えルール",
+    "sort_rules": {
+      "ext_asc": "拡張子 昇順",
+      "ext_desc": "拡張子 降順",
+      "name_asc": "名前 昇順",
+      "name_desc": "名前 降順",
+      "size_asc": "サイズ 昇順",
+      "size_desc": "サイズ 降順",
+      "update_asc": "更新日時 昇順",
+      "update_desc": "更新日時 降順"
+    },
+    "user_ip": "ユーザー IP",
+    "user_ip-tips": "ダウンロードを高速化するためのダウンロードリンク用ユーザー IP アドレス"
+  },
+  "FeijiPan": {
+    "ip": "IP",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "username": "ユーザー名"
+  },
+  "GitHub API": {
+    "accurate_modified_time": "正確な更新日時を取得",
+    "accurate_modified_time-tips": "小さなディレクトリ一覧に対して可能な限り正確な更新日時を取得します（デフォルトは無効）。GitHub GraphQL リクエストが1回追加され、失敗時は従来のゼロ時刻にフォールバックします。",
+    "author_email": "作成者メールアドレス",
+    "author_name": "作成者名",
+    "committer_email": "コミッターメールアドレス",
+    "committer_name": "コミッター名",
+    "copy_commit_message": "コピー時のコミットメッセージ",
+    "delete_commit_message": "削除時のコミットメッセージ",
+    "gh_proxy": "GitHub プロキシ",
+    "gh_proxy-tips": "GitHub プロキシ（例: https://ghproxy.net/raw.githubusercontent.com または https://gh-proxy.com/raw.githubusercontent.com）",
+    "gpg_key_passphrase": "GPG キーパスフレーズ",
+    "gpg_private_key": "GPG 秘密鍵",
+    "mkdir_commit_message": "フォルダ作成時のコミットメッセージ",
+    "move_commit_message": "移動時のコミットメッセージ",
+    "owner": "オーナー",
+    "put_commit_message": "アップロード時のコミットメッセージ",
+    "ref": "Ref",
+    "ref-tips": "ブランチ名、タグ、またはコミット SHA（デフォルトはメインブランチ）。",
+    "rename_commit_message": "リネーム時のコミットメッセージ",
+    "repo": "リポジトリ",
+    "root_folder_path": "ルートフォルダパス",
+    "token": "トークン"
+  },
+  "GitHub Releases": {
+    "gh_proxy": "GitHub プロキシ",
+    "gh_proxy-tips": "GitHub プロキシ（例: https://ghproxy.net/github.com または https://gh-proxy.com/github.com）",
+    "max_page": "最大ページ数",
+    "max_page-tips": "取得する最大ページ数（0 = 無制限）。「すべてのバージョンを表示」が有効な場合のみ機能します",
+    "per_page": "1ページあたりの件数",
+    "per_page-tips": "1ページあたりのリリース数（最大 100）。「すべてのバージョンを表示」が有効な場合のみ機能します",
+    "repo_structure": "リポジトリ構成",
+    "repo_structure-tips": "形式:[path:]org/repo",
+    "root_folder_path": "ルートフォルダパス",
+    "show_all_version": "すべてのバージョンを表示",
+    "show_all_version-tips": "すべてのバージョンを表示します",
+    "show_readme": "README を表示",
+    "show_readme-tips": "README・LICENSE ファイルを表示します",
+    "show_source_code": "ソースコードを表示",
+    "show_source_code-tips": "ソースコード (zip/tar.gz) を表示します",
+    "token": "トークン",
+    "token-tips": "プライベートリポジトリへのアクセスやレート制限の緩和に使用する GitHub トークン"
+  },
+  "GoogleDrive": {
+    "api_url_address": "API URL アドレス",
+    "chunk_size": "チャンクサイズ",
+    "chunk_size-tips": "アップロード時のチャンクサイズ（単位: MB）",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "disable_disk_usage": "ディスク使用量を非表示",
+    "order_by": "並び替え基準",
+    "order_by-tips": "例: folder,name,modifiedTime",
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "use_online_api": "オンライン API を使用"
+  },
+  "GooglePhoto": {
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "show_archive": "アーカイブを表示"
+  },
+  "GuangYaPan": {
+    "access_token": "アクセストークン",
+    "access_token-tips": "Bearer アクセストークン（refresh_token を指定する場合は省略可）",
+    "captcha_token": "CAPTCHA トークン",
+    "captcha_token-tips": "/v1/auth/verification に必要な CAPTCHA トークン",
+    "client_id": "クライアント ID",
+    "client_id-tips": "GuangYaPan API のクライアント ID（必須）",
+    "device_id": "デバイス ID",
+    "device_id-tips": "任意のカスタムデバイス ID（32文字の16進数）。空欄時は自動生成されます",
+    "device_sign": "デバイス署名",
+    "device_sign-tips": "任意のカスタム X-Device-Sign ヘッダー（空欄時は device_id から生成されます）",
+    "order_by": "並び替え基準",
+    "order_by-tips": "ファイル一覧で使用する並び替えフィールド",
+    "page_size": "ページサイズ",
+    "phone_number": "電話番号",
+    "phone_number-tips": "SMS ログイン用の電話番号（例: +86 13800000000）",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "自動ログイン・自動更新用のリフレッシュトークン",
+    "root_path": "ルートパス",
+    "root_path-tips": "GuangYaPan クラウドドライブ内のフルパス",
+    "send_code": "認証コードを送信",
+    "send_code-tips": "true に設定して保存すると SMS コードを送信します（送信後に自動で false に戻ります）",
+    "sort_type": "並び順種別",
+    "sort_type-tips": "ファイル一覧で使用する並び順",
+    "verification_id": "検証 ID",
+    "verification_id-tips": "SMS コード送信後に自動生成されます。手動で編集しないでください",
+    "verify_code": "認証コード",
+    "verify_code-tips": "phone_number と併用する SMS 認証コード。入力して保存するとログインが完了します"
+  },
+  "HalalCloud": {
+    "app_id": "App ID",
+    "app_secret": "App シークレット",
+    "app_version": "アプリバージョン",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "ログイン方式がリフレッシュトークンの場合に必須です",
+    "root_folder_path": "ルートフォルダパス",
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32"
+  },
+  "HalalCloudOpen": {
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "host": "ホスト",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "個人向け API 方式を使用する場合、RefreshToken は不要です。",
+    "root_folder_path": "ルートフォルダパス",
+    "timeout": "タイムアウト",
+    "timeout-tips": "タイムアウト時間（秒）",
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32"
+  },
+  "ILanZou": {
+    "ip": "IP",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "username": "ユーザー名"
+  },
+  "IPFS API": {
+    "endpoint": "エンドポイント",
+    "gateway": "ゲートウェイ",
+    "mode": "モード",
+    "modes": {
+      "ipfs": "IPFS",
+      "ipns": "IPNS",
+      "mfs": "MFS"
+    },
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "KodBox": {
+    "address": "アドレス",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "username": "ユーザー名"
+  },
+  "Lanzou": {
+    "account": "アカウント",
+    "baseUrl": "ベース URL",
+    "baseUrl-tips": "ファイル操作用のベース URL",
+    "cookie": "Cookie",
+    "cookie-tips": "有効期間は約15日間です。shareUrl を使用する場合は無視されます",
+    "password": "パスワード",
+    "repair_file_info": "ファイル情報を修復",
+    "repair_file_info-tips": "WebDAV を使用するには有効にする必要があります",
+    "root_folder_id": "ルートフォルダ ID",
+    "shareUrl": "共有 URL",
+    "shareUrl-tips": "共有ページを取得するために使用します",
+    "share_password": "共有パスワード",
+    "type": "種類",
+    "types": {
+      "account": "アカウント",
+      "cookie": "Cookie",
+      "url": "URL"
+    },
+    "user_agent": "User-Agent"
+  },
+  "LenovoNasShare": {
+    "host": "ホスト",
+    "host-tips": "ローカルエリアネットワークのアドレスに変更できます",
+    "root_folder_path": "ルートフォルダパス",
+    "share_id": "共有 ID",
+    "share_id-tips": "共有リンクの最後の / 以降の部分",
+    "share_pwd": "共有パスワード",
+    "share_pwd-tips": "共有リンクのパスワード",
+    "show_root_folder": "ルートフォルダを表示"
+  },
+  "Local": {
+    "directory_size": "ディレクトリサイズを計算",
+    "directory_size-tips": "ホストのパフォーマンスに影響を与える可能性があります",
+    "mkdir_perm": "ディレクトリ作成権限 (perm)",
+    "pdf_thumbnail": "PDF サムネイル",
+    "pdf_thumbnail-tips": "macOS の Quick Look を使用して PDF の1ページ目のサムネイルを生成します",
+    "recycle_bin_path": "ゴミ箱パス",
+    "recycle_bin_path-tips": "ゴミ箱のパス。空欄または「delete permanently」のままだと完全削除されます",
+    "root_folder_path": "ルートフォルダパス",
+    "show_hidden": "隠しファイルを表示",
+    "show_hidden-tips": "隠しディレクトリと隠しファイルを表示します",
+    "thumb_cache_folder": "サムネイルキャッシュフォルダ",
+    "thumb_concurrency": "サムネイル生成同時実行数",
+    "thumb_concurrency-tips": "サムネイル生成の同時実行ゴルーチン数。並列生成できるサムネイル数を制御します。",
+    "thumbnail": "サムネイル",
+    "thumbnail-tips": "サムネイルを有効にします",
+    "video_thumb_pos": "動画サムネイル取得位置",
+    "video_thumb_pos-tips": "動画サムネイルの位置。数値（整数または浮動小数点数）の場合は秒数、末尾が「%」の場合は動画再生時間に対する割合を表します。"
+  },
+  "MediaFire": {
+    "chunk_size": "チャンクサイズ",
+    "cookie": "Cookie",
+    "cookie-tips": "MediaFire API 認証に必須です",
+    "limit_rate": "レート制限",
+    "limit_rate-tips": "すべての API リクエストのレートを制限します（[limit]r/1s）",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "name": "名前",
+      "size": "サイズ",
+      "time": "日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "root_folder_path": "ルートフォルダパス",
+    "session_token": "セッショントークン",
+    "session_token-tips": "MediaFire API 用（任意、Cookie から自動取得可能）",
+    "upload_threads": "アップロードスレッド数",
+    "upload_threads-tips": "並列アップロードスレッド数"
+  },
+  "MediaTrack": {
+    "access_token": "アクセストークン",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "size": "サイズ",
+      "title": "タイトル",
+      "updated_at": "更新日時"
+    },
+    "order_desc": "降順で並べる",
+    "project_id": "プロジェクト ID",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "Mega_nz": {
+    "email": "メールアドレス",
+    "move_to_trash": "ゴミ箱へ移動",
+    "move_to_trash-tips": "ファイル削除時にゴミ箱へ移動します",
+    "password": "パスワード",
+    "two_fa_code": "2段階認証コード",
+    "two_fa_code-tips": "6桁の 2FA コード。2FA コードのみの入力ではドライバーの再読み込みに対応しません",
+    "two_fa_secret": "2段階認証シークレット",
+    "two_fa_secret-tips": "2FA シークレットキー"
+  },
+  "Misskey": {
+    "access_token": "アクセストークン",
+    "endpoint": "エンドポイント",
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "MoPan": {
+    "cloud_id": "Cloud ID",
+    "device_info": "デバイス情報",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "filename": "ファイル名",
+      "filesize": "ファイルサイズ",
+      "lastOpTime": "最終操作日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "password": "パスワード",
+    "phone": "電話番号",
+    "root_folder_id": "ルートフォルダ ID",
+    "sms_code": "SMS 認証コード",
+    "sms_code-tips": "「send」と入力すると SMS を送信します",
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "1 <= スレッド数 <= 32"
+  },
+  "NeteaseMusic": {
+    "cookie": "Cookie",
+    "song_limit": "取得曲数上限",
+    "song_limit-tips": "デフォルトでは200曲のみ取得します"
+  },
+  "Onedrive": {
+    "api_url_address": "API URL アドレス",
+    "chunk_size": "チャンクサイズ",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "custom_host": "カスタムホスト",
+    "custom_host-tips": "OneDrive ダウンロードリンク用のカスタムホスト",
+    "disable_disk_usage": "ディスク使用量を非表示",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "enable_direct_upload-tips": "クライアントから OneDrive への直接アップロードを有効にします",
+    "is_sharepoint": "SharePoint を使用",
+    "redirect_uri": "リダイレクト URI",
+    "refresh_token": "リフレッシュトークン",
+    "region": "リージョン",
+    "regions": {
+      "cn": "中国 (21Vianet)",
+      "de": "ドイツ",
+      "global": "グローバル",
+      "us": "米国"
+    },
+    "root_folder_path": "ルートフォルダパス",
+    "site_id": "サイト ID",
+    "use_online_api": "オンライン API を使用"
+  },
+  "Onedrive Sharelink": {
+    "disable_disk_usage": "ディスク使用量を非表示",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "enable_direct_upload-tips": "OpenList を経由せずに OneDrive へ直接アップロードすることを許可します",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "url": "URL"
+  },
+  "OnedriveAPP": {
+    "chunk_size": "チャンクサイズ",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "custom_host": "カスタムホスト",
+    "custom_host-tips": "OneDrive ダウンロードリンク用のカスタムホスト",
+    "disable_disk_usage": "ディスク使用量を非表示",
+    "email": "メールアドレス",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "enable_direct_upload-tips": "クライアントから OneDrive への直接アップロードを有効にします",
+    "region": "リージョン",
+    "regions": {
+      "cn": "中国 (21Vianet)",
+      "de": "ドイツ",
+      "global": "グローバル",
+      "us": "米国"
+    },
+    "root_folder_path": "ルートフォルダパス",
+    "tenant_id": "テナント ID"
+  },
+  "OpenList": {
+    "forward_archive_requests": "アーカイブリクエストを転送",
+    "meta_password": "メタパスワード",
+    "pass_ip_to_upsteam": "IP をアップストリームへ転送",
+    "pass_refresh_flag_to_upsteam": "更新フラグをアップストリームへ転送",
+    "pass_ua_to_upsteam": "UA をアップストリームへ転送",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "token": "トークン",
+    "url": "URL",
+    "username": "ユーザー名"
+  },
+  "OpenListShare": {
+    "forward_archive_requests": "アーカイブリクエストを転送",
+    "pwd": "共有コード",
+    "root_folder_path": "ルートフォルダパス",
+    "sid": "共有 ID",
+    "url": "URL"
+  },
+  "PikPak": {
+    "captcha_token": "CAPTCHA トークン",
+    "device_id": "デバイス ID",
+    "disable_media_link": "メディアリンクを無効化",
+    "password": "パスワード",
+    "platform": "プラットフォーム",
+    "platforms": {
+      "android": "Android",
+      "pc": "PC",
+      "web": "Web"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "skip_verification": "認証をスキップ",
+    "skip_verification-tips": "CAPTCHA API から返された人間認証 URL で失敗させずに無視します。有効にすると PikPak のリスク制御が発動する可能性があります",
+    "username": "ユーザー名"
+  },
+  "PikPakShare": {
+    "device_id": "デバイス ID",
+    "platform": "プラットフォーム",
+    "platforms": {
+      "android": "Android",
+      "pc": "PC",
+      "web": "Web"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "share_id": "共有 ID",
+    "share_pwd": "共有パスワード",
+    "use_transcoding_address": "トランスコードアドレスを使用"
+  },
+  "ProtonDrive": {
+    "chunk_size": "チャンクサイズ",
+    "email": "メールアドレス",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "two_fa_code": "2段階認証コード",
+    "use_reusable_login": "再利用可能なログイン情報を使用",
+    "use_reusable_login-tips": "ユーザー名／パスワードの代わりに再利用可能なログイン認証情報を使用します"
+  },
+  "Quark": {
+    "cookie": "Cookie",
+    "only_list_video_file": "動画ファイルのみ表示",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "file_name": "ファイル名",
+      "file_type": "ファイル種別",
+      "none": "なし",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "use_transcoding_address": "トランスコードアドレスを使用",
+    "use_transcoding_address-tips": "トランスコードされた動画を視聴でき、302 リダイレクトに対応します"
+  },
+  "QuarkOpen": {
+    "access_token": "アクセストークン",
+    "api_url_address": "API URL アドレス",
+    "app_id": "App ID",
+    "app_id-tips": "お持ちでない場合は空欄にしてください",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created_at": "作成日時",
+      "file_name": "ファイル名",
+      "file_type": "ファイル種別",
+      "none": "なし",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "sign_key": "署名キー",
+    "sign_key-tips": "お持ちでない場合は空欄にしてください",
+    "use_online_api": "オンライン API を使用"
+  },
+  "QuarkTV": {
+    "device_id": "デバイス ID",
+    "link_method": "リンク方式",
+    "link_methods": {
+      "download": "ダウンロード",
+      "streaming": "ストリーミング"
+    },
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "file_name": "ファイル名",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "query_token": "クエリトークン",
+    "query_token-tips": "編集しないでください",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "S3": {
+    "access_key_id": "アクセスキー ID",
+    "add_filename_to_disposition": "Disposition にファイル名を追加",
+    "add_filename_to_disposition-tips": "Content-Disposition ヘッダーにファイル名を追加します。",
+    "bucket": "バケット",
+    "custom_host": "カスタムホスト",
+    "direct_upload_host": "直接アップロードホスト",
+    "enable_custom_host_presign": "カスタムホストの署名を有効化",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "endpoint": "エンドポイント",
+    "force_path_style": "パス形式を強制",
+    "list_object_version": "オブジェクト一覧 API バージョン",
+    "list_object_versions": {
+      "v1": "V1",
+      "v2": "V2"
+    },
+    "placeholder": "プレースホルダー",
+    "region": "リージョン",
+    "remove_bucket": "バケット名を除外",
+    "remove_bucket-tips": "カスタムホスト使用時にパスからバケット名を除外します。",
+    "root_folder_path": "ルートフォルダパス",
+    "secret_access_key": "シークレットアクセスキー",
+    "session_token": "セッショントークン",
+    "sign_url_expire": "署名付き URL の有効期限",
+    "user_agent": "User-Agent",
+    "user_agent-tips": "S3 リクエスト用のカスタム User-Agent。"
+  },
+  "SFTP": {
+    "address": "アドレス",
+    "ignore_symlink_error": "シンボリックリンクエラーを無視",
+    "passphrase": "パスフレーズ",
+    "password": "パスワード",
+    "private_key": "秘密鍵",
+    "root_folder_path": "ルートフォルダパス",
+    "username": "ユーザー名"
+  },
+  "SMB": {
+    "address": "アドレス",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "share_name": "共有名",
+    "username": "ユーザー名"
+  },
+  "Seafile": {
+    "address": "アドレス",
+    "password": "パスワード",
+    "repoId": "リポジトリ ID",
+    "repoPwd": "リポジトリパスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "token": "トークン",
+    "username": "ユーザー名"
+  },
+  "Strm": {
+    "KeepLocalDownloadFile": "ローカルダウンロードファイルを保持",
+    "KeepLocalDownloadFile-tips": "ローカルにダウンロードしたファイルを保持します",
+    "PathPrefix": "パスプレフィックス",
+    "PathPrefix-tips": "パスプレフィックス",
+    "SaveLocalMode": "ローカル保存モード",
+    "SaveLocalMode-tips": "Strm ファイルをローカルに保存する方式",
+    "SaveLocalModes": {
+      "insert": "追加",
+      "sync": "同期",
+      "update": "更新"
+    },
+    "SaveStrmLocalPath": "Strm ローカル保存パス",
+    "SaveStrmLocalPath-tips": "Strm ファイルを保存するローカルパス",
+    "SaveStrmToLocal": "Strm をローカルに保存",
+    "SaveStrmToLocal-tips": "Strm ファイルをローカルに保存します",
+    "downloadFileTypes": "ダウンロード対象ファイル形式",
+    "downloadFileTypes-tips": "Strm と一緒にダウンロードするファイル形式（通常は字幕ファイル）",
+    "encodePath": "パスをエンコード",
+    "encodePath-tips": "Strm ファイル内のパスをエンコードします",
+    "filterFileTypes": "対象ファイル形式フィルター",
+    "filterFileTypes-tips": "Strm ファイルを生成する拡張子を指定します",
+    "minFileSize": "最小ファイルサイズ",
+    "minFileSize-tips": "このサイズ未満のファイルを除外します（単位: MB、0 で無効）",
+    "paths": "パス",
+    "siteUrl": "サイト URL",
+    "siteUrl-tips": "Strm ファイルのプレフィックス URL",
+    "withSign": "署名を付与",
+    "withoutUrl": "URL を除外",
+    "withoutUrl-tips": "Strm ファイル内容から URL プレフィックスを除外します"
+  },
+  "Teambition": {
+    "cookie": "Cookie",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created": "作成日時",
+      "fileName": "ファイル名",
+      "fileSize": "ファイルサイズ",
+      "updated": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "Asc": "昇順",
+      "Desc": "降順"
+    },
+    "project_id": "プロジェクト ID",
+    "region": "リージョン",
+    "regions": {
+      "china": "中国",
+      "international": "インターナショナル"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "use_s3_upload_method": "S3 アップロード方式を使用"
+  },
+  "Teldrive": {
+    "chunk_size": "チャンクサイズ",
+    "chunk_size-tips": "チャンクサイズ（MiB 単位）",
+    "cookie": "Cookie",
+    "cookie-tips": "access_token=xxx",
+    "random_chunk_name": "ランダムなチャンク名",
+    "random_chunk_name-tips": "ランダムなチャンク名を使用します",
+    "root_folder_path": "ルートフォルダパス",
+    "upload_concurrency": "アップロード同時実行数",
+    "upload_concurrency-tips": "並列アップロードリクエスト数",
+    "url": "URL",
+    "use_share_link": "共有リンクを使用",
+    "use_share_link-tips": "302 リダイレクトに対応するためリンク取得時に共有リンクを作成します。無効にする場合は Web プロキシを有効にする必要があります。"
+  },
+  "Terabox": {
+    "cookie": "Cookie",
+    "download_api": "ダウンロード API",
+    "download_apis": {
+      "crack": "非公式",
+      "official": "公式"
+    },
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "name": "名前",
+      "size": "サイズ",
+      "time": "日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "Thunder": {
+    "captcha_token": "CAPTCHA トークン",
+    "credit_key": "クレジットキー",
+    "credit_key-tips": "ログインに使用するクレジットキー",
+    "device_id": "デバイス ID",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "space": "スペース",
+    "space-tips": "リモートデバイスのデバイス ID",
+    "username": "ユーザー名"
+  },
+  "ThunderBrowser": {
+    "captcha_token": "CAPTCHA トークン",
+    "credit_key": "クレジットキー",
+    "credit_key-tips": "ログインに使用するクレジットキー",
+    "device_id": "デバイス ID",
+    "password": "パスワード",
+    "remove_way": "削除方法",
+    "remove_ways": {
+      "delete": "完全削除",
+      "trash": "ゴミ箱へ移動"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "safe_password": "セーフパスワード",
+    "use_fluent_play": "スムーズ再生を使用",
+    "use_fluent_play-tips": "オフラインダウンロードにスムーズ再生を使用します（マグネットリンクのみ対応）",
+    "use_video_url": "動画 URL を使用",
+    "username": "ユーザー名"
+  },
+  "ThunderBrowserExpert": {
+    "algorithms": "アルゴリズム",
+    "algorithms-tips": "署名タイプがアルゴリズムの場合に必須です",
+    "captcha_sign": "CAPTCHA 署名",
+    "captcha_sign-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "captcha_token": "CAPTCHA トークン",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "client_version": "クライアントバージョン",
+    "credit_key": "クレジットキー",
+    "credit_key-tips": "ログインに使用するクレジットキー",
+    "device_id": "デバイス ID",
+    "download_user_agent": "ダウンロード用 User-Agent",
+    "login_type": "ログイン方式",
+    "login_types": {
+      "refresh_token": "リフレッシュトークン",
+      "user": "ユーザー"
+    },
+    "package_name": "パッケージ名",
+    "password": "パスワード",
+    "password-tips": "ログイン方式がユーザーの場合に必須です",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "ログイン方式がリフレッシュトークンの場合に必須です",
+    "remove_way": "削除方法",
+    "remove_ways": {
+      "delete": "完全削除",
+      "trash": "ゴミ箱へ移動"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "safe_password": "セーフパスワード",
+    "safe_password-tips": "スーパーセーフパスワード",
+    "sign_type": "署名タイプ",
+    "sign_types": {
+      "algorithms": "アルゴリズム",
+      "captcha_sign": "CAPTCHA 署名"
+    },
+    "timestamp": "タイムスタンプ",
+    "timestamp-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "use_fluent_play": "スムーズ再生を使用",
+    "use_fluent_play-tips": "オフラインダウンロードにスムーズ再生を使用します（マグネットリンクのみ対応）",
+    "use_video_url": "動画 URL を使用",
+    "user_agent": "User-Agent",
+    "username": "ユーザー名",
+    "username-tips": "ログイン方式がユーザーの場合に必須です"
+  },
+  "ThunderExpert": {
+    "algorithms": "アルゴリズム",
+    "algorithms-tips": "署名タイプがアルゴリズムの場合に必須です",
+    "captcha_sign": "CAPTCHA 署名",
+    "captcha_sign-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "captcha_token": "CAPTCHA トークン",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "client_version": "クライアントバージョン",
+    "credit_key": "クレジットキー",
+    "credit_key-tips": "ログインに使用するクレジットキー",
+    "device_id": "デバイス ID",
+    "download_user_agent": "ダウンロード用 User-Agent",
+    "login_type": "ログイン方式",
+    "login_types": {
+      "refresh_token": "リフレッシュトークン",
+      "user": "ユーザー"
+    },
+    "package_name": "パッケージ名",
+    "password": "パスワード",
+    "password-tips": "ログイン方式がユーザーの場合に必須です",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "ログイン方式がリフレッシュトークンの場合に必須です",
+    "root_folder_id": "ルートフォルダ ID",
+    "sign_type": "署名タイプ",
+    "sign_types": {
+      "algorithms": "アルゴリズム",
+      "captcha_sign": "CAPTCHA 署名"
+    },
+    "space": "スペース",
+    "space-tips": "リモートデバイスのデバイス ID",
+    "timestamp": "タイムスタンプ",
+    "timestamp-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "use_video_url": "動画 URL を使用",
+    "user_agent": "User-Agent",
+    "username": "ユーザー名",
+    "username-tips": "ログイン方式がユーザーの場合に必須です"
+  },
+  "ThunderX": {
+    "captcha_token": "CAPTCHA トークン",
+    "password": "パスワード",
+    "root_folder_id": "ルートフォルダ ID",
+    "use_video_url": "動画 URL を使用",
+    "username": "ユーザー名"
+  },
+  "ThunderXExpert": {
+    "algorithms": "アルゴリズム",
+    "algorithms-tips": "署名タイプがアルゴリズムの場合に必須です",
+    "captcha_sign": "CAPTCHA 署名",
+    "captcha_sign-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "captcha_token": "CAPTCHA トークン",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "client_version": "クライアントバージョン",
+    "device_id": "デバイス ID",
+    "download_user_agent": "ダウンロード用 User-Agent",
+    "login_type": "ログイン方式",
+    "login_types": {
+      "refresh_token": "リフレッシュトークン",
+      "user": "ユーザー"
+    },
+    "package_name": "パッケージ名",
+    "password": "パスワード",
+    "password-tips": "ログイン方式がユーザーの場合に必須です",
+    "refresh_token": "リフレッシュトークン",
+    "refresh_token-tips": "ログイン方式がリフレッシュトークンの場合に必須です",
+    "root_folder_id": "ルートフォルダ ID",
+    "sign_type": "署名タイプ",
+    "sign_types": {
+      "algorithms": "アルゴリズム",
+      "captcha_sign": "CAPTCHA 署名"
+    },
+    "timestamp": "タイムスタンプ",
+    "timestamp-tips": "署名タイプが CAPTCHA 署名の場合に必須です",
+    "use_video_url": "動画 URL を使用",
+    "user_agent": "User-Agent",
+    "username": "ユーザー名",
+    "username-tips": "ログイン方式がユーザーの場合に必須です"
+  },
+  "UC": {
+    "cookie": "Cookie",
+    "only_list_video_file": "動画ファイルのみ表示",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "file_name": "ファイル名",
+      "file_type": "ファイル種別",
+      "none": "なし",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "use_transcoding_address": "トランスコードアドレスを使用",
+    "use_transcoding_address-tips": "トランスコードされた動画を視聴でき、302 リダイレクトに対応します"
+  },
+  "UCTV": {
+    "device_id": "デバイス ID",
+    "link_method": "リンク方式",
+    "link_methods": {
+      "download": "ダウンロード",
+      "streaming": "ストリーミング"
+    },
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "file_name": "ファイル名",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "query_token": "クエリトークン",
+    "query_token-tips": "編集しないでください",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID"
+  },
+  "USS": {
+    "anti_theft_chain_token": "ホットリンク防止トークン",
+    "bucket": "バケット",
+    "endpoint": "エンドポイント",
+    "operator_name": "オペレーター名",
+    "operator_password": "オペレーターパスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "sign_url_expire": "署名付き URL の有効期限"
+  },
+  "UrlTree": {
+    "head_size": "HEAD でサイズ取得",
+    "head_size-tips": "HEAD メソッドでファイルサイズを取得しますが、失敗する場合があります。",
+    "url_structure": "URL 構造",
+    "url_structure-tips": "形式:FolderName:\n  [FileName:][FileSize:][Modified:]Url",
+    "writable": "書き込み可能"
+  },
+  "Virtual": {
+    "max_file_size": "最大ファイルサイズ",
+    "min_file_size": "最小ファイルサイズ",
+    "num_file": "ファイル数",
+    "num_folder": "フォルダ数",
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "WPS": {
+    "cookie": "Cookie",
+    "custom_ua": "カスタム UA",
+    "mode": "モード",
+    "modes": {
+      "Business": "ビジネス版",
+      "Personal": "個人版"
+    },
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "WebDav": {
+    "address": "アドレス",
+    "password": "パスワード",
+    "root_folder_path": "ルートフォルダパス",
+    "tls_insecure_skip_verify": "TLS 証明書検証をスキップ",
+    "username": "ユーザー名",
+    "vendor": "ベンダー",
+    "vendors": {
+      "other": "その他",
+      "sharepoint": "SharePoint"
+    }
+  },
+  "WeiYun": {
+    "cookies": "Cookie",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "name": "名前",
+      "size": "サイズ",
+      "updated_at": "更新日時"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "root_folder_id": "ルートフォルダ ID",
+    "upload_thread": "アップロードスレッド数",
+    "upload_thread-tips": "4 <= スレッド数 <= 32"
+  },
+  "WoPan": {
+    "access_token": "アクセストークン",
+    "family_id": "ファミリー ID",
+    "family_id-tips": "パーソナルドライブを使用する場合は空欄にしてください",
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_id": "ルートフォルダ ID",
+    "sort_rule": "並び替えルール",
+    "sort_rules": {
+      "name_asc": "名前 昇順",
+      "name_desc": "名前 降順",
+      "size_asc": "サイズ 昇順",
+      "size_desc": "サイズ 降順",
+      "time_asc": "日時 昇順",
+      "time_desc": "日時 降順"
+    }
+  },
+  "YandexDisk": {
+    "api_url_address": "API URL アドレス",
+    "client_id": "クライアント ID",
+    "client_secret": "クライアントシークレット",
+    "order_by": "並び替え基準",
+    "order_bys": {
+      "created": "作成日時",
+      "modified": "更新日時",
+      "name": "名前",
+      "path": "パス",
+      "size": "サイズ"
+    },
+    "order_direction": "並び順",
+    "order_directions": {
+      "asc": "昇順",
+      "desc": "降順"
+    },
+    "refresh_token": "リフレッシュトークン",
+    "root_folder_path": "ルートフォルダパス",
+    "use_online_api": "オンライン API を使用"
+  },
+  "cloudflare_imgbed": {
+    "address": "アドレス",
+    "address-tips": "画像ホスティングサービスのバックエンド API アドレス（例: https://img.example.com）",
+    "largeChannelName": "大容量チャネル名",
+    "largeChannelName-tips": "大容量ファイル用のチャネル名",
+    "largeChannelType": "大容量チャネル種別",
+    "largeChannelType-tips": "大容量ファイルチャネル種別: Hugging Face（直接アップロード）、telegram/cfr2/s3/discord（マルチパートアップロード）",
+    "largeChannelTypes": {
+      "": "",
+      "cfr2": "Cloudflare R2",
+      "discord": "Discord",
+      "huggingface": "Hugging Face",
+      "s3": "S3",
+      "telegram": "Telegram"
+    },
+    "root_folder_path": "ルートフォルダパス",
+    "smallChannelName": "通常チャネル名",
+    "smallChannelName-tips": "通常ファイル用のチャネル名（通常 20MB 未満）",
+    "token": "トークン",
+    "token-tips": "認証トークン",
+    "uploadThread": "アップロードスレッド数",
+    "uploadThread-tips": "Hugging Face 分割直接アップロードの並列スレッド数"
+  },
+  "config": {
+    "115 Cloud": {},
+    "115 Open": {},
+    "115 Share": {},
+    "123 Open": {},
+    "123Pan": {},
+    "123PanLink": {},
+    "123PanShare": {},
+    "139Yun": {},
+    "189Cloud": {
+      "alert": "このドライバーが動作しない場合は、189CloudPC ドライバーをお試しください。"
+    },
+    "189CloudPC": {},
+    "189CloudTV": {},
+    "AList V3": {},
+    "AliDoc": {
+      "alert": "このドライバーは DingTalk Docs 経由での DingDrive アクセスに対応しており、現在は読み取り専用です。"
+    },
+    "Alias": {},
+    "Aliyundrive": {
+      "alert": "このドライバーには無限ループの不具合が存在する可能性があります。\n非推奨となっており、メンテナンスされず今後のバージョンで削除される予定です。\n公式ドライバーの AliyundriveOpen の使用を推奨します。"
+    },
+    "AliyundriveOpen": {},
+    "AliyundriveShare": {},
+    "AutoIndex": {},
+    "Azure Blob Storage": {},
+    "BaiduNetdisk": {},
+    "BaiduPhoto": {},
+    "Bunny Storage": {},
+    "CNB Releases": {},
+    "ChaoXingGroupDrive": {},
+    "Chunk": {},
+    "Cloudreve": {},
+    "Cloudreve V4": {},
+    "Crypt": {},
+    "Degoo": {},
+    "Doge": {},
+    "Doubao": {},
+    "DoubaoNew": {
+      "alert": "ストレージが公開アクセス可能な場合は、302 リダイレクトを使用しないでください。\n使用すると、ダウンロードリンクからアクセストークンや署名などの機密情報が漏洩する恐れがあります。\n第三者が漏洩したリンクを使ってすべてのファイルにアクセスできる可能性があります。"
+    },
+    "DoubaoShare": {},
+    "Dropbox": {},
+    "Emby": {},
+    "FTP": {},
+    "FebBox": {},
+    "FeijiPan": {},
+    "GitHub API": {},
+    "GitHub Releases": {},
+    "GoogleDrive": {},
+    "GooglePhoto": {},
+    "GuangYaPan": {
+      "alert": "2段階 SMS ログイン手順: (1) phone_number（必要に応じて captcha_token も）を入力し、send_code=true に設定して保存します。(2) verify_code を入力して保存するとログインが完了し、access_token / refresh_token が自動保存されます。"
+    },
+    "HalalCloud": {},
+    "HalalCloudOpen": {},
+    "ILanZou": {},
+    "IPFS API": {},
+    "KodBox": {},
+    "Lanzou": {},
+    "LenovoNasShare": {},
+    "Local": {},
+    "MediaFire": {},
+    "MediaTrack": {},
+    "Mega_nz": {},
+    "Misskey": {},
+    "MoPan": {
+      "alert": "このネットディスクはパスワードを平文で保存する可能性があります。パスワードの設定には十分ご注意ください。"
+    },
+    "NeteaseMusic": {},
+    "Onedrive": {},
+    "Onedrive Sharelink": {},
+    "OnedriveAPP": {},
+    "OpenList": {},
+    "OpenListShare": {},
+    "PikPak": {},
+    "PikPakShare": {},
+    "ProtonDrive": {},
+    "Quark": {},
+    "QuarkOpen": {},
+    "QuarkTV": {},
+    "S3": {},
+    "SFTP": {},
+    "SMB": {},
+    "Seafile": {},
+    "Strm": {},
+    "Teambition": {},
+    "Teldrive": {},
+    "Terabox": {},
+    "Thunder": {},
+    "ThunderBrowser": {},
+    "ThunderBrowserExpert": {},
+    "ThunderExpert": {},
+    "ThunderX": {},
+    "ThunderXExpert": {},
+    "TransferIt": {},
+    "TransferItReplica": {},
+    "UC": {},
+    "UCTV": {},
+    "USS": {},
+    "UrlTree": {},
+    "Virtual": {},
+    "WPS": {},
+    "WebDav": {},
+    "WeiYun": {},
+    "WoPan": {},
+    "YandexDisk": {},
+    "cloudflare_imgbed": {}
+  },
+  "drivers": {
+    "115 Cloud": "115網盤",
+    "115 Open": "115 Open",
+    "115 Share": "115網盤共有",
+    "123 Open": "123 Open",
+    "123Pan": "123Pan",
+    "123PanLink": "123Pan 直リンク",
+    "123PanShare": "123Pan 共有",
+    "139Yun": "中国移動クラウド (139Yun)",
+    "189Cloud": "天翼クラウド",
+    "189CloudPC": "天翼クラウド PC",
+    "189CloudTV": "天翼クラウド TV",
+    "AList V3": "AList V3",
+    "AliDoc": "AliDoc",
+    "Alias": "エイリアス (Alias)",
+    "Aliyundrive": "Aliyun Drive",
+    "AliyundriveOpen": "Aliyun Drive Open",
+    "AliyundriveShare": "Aliyun Drive 共有",
+    "AutoIndex": "AutoIndex",
+    "Azure Blob Storage": "Azure Blob ストレージ",
+    "BaiduNetdisk": "Baidu Netdisk",
+    "BaiduPhoto": "Baidu Photo",
+    "Bunny Storage": "Bunny Storage",
+    "CNB Releases": "CNB Releases",
+    "ChaoXingGroupDrive": "ChaoXing グループドライブ",
+    "Chunk": "チャンク (Chunk)",
+    "Cloudreve": "Cloudreve",
+    "Cloudreve V4": "Cloudreve V4",
+    "Crypt": "Crypt (暗号化)",
+    "Degoo": "Degoo",
+    "Doge": "DogeCloud",
+    "Doubao": "Doubao",
+    "DoubaoNew": "Doubao (新)",
+    "DoubaoShare": "Doubao 共有",
+    "Dropbox": "Dropbox",
+    "Emby": "Emby",
+    "FTP": "FTP",
+    "FebBox": "FebBox",
+    "FeijiPan": "FeijiPan",
+    "GitHub API": "GitHub API",
+    "GitHub Releases": "GitHub Releases",
+    "GoogleDrive": "Google Drive",
+    "GooglePhoto": "Google フォト",
+    "GuangYaPan": "GuangYaPan (光鴨クラウド)",
+    "HalalCloud": "HalalCloud",
+    "HalalCloudOpen": "HalalCloud Open",
+    "ILanZou": "ILanZou",
+    "IPFS API": "IPFS API",
+    "KodBox": "KodBox",
+    "Lanzou": "Lanzou",
+    "LenovoNasShare": "Lenovo NAS 共有",
+    "Local": "ローカルストレージ",
+    "MediaFire": "MediaFire",
+    "MediaTrack": "MediaTrack",
+    "Mega_nz": "MEGA",
+    "Misskey": "Misskey",
+    "MoPan": "MoPan",
+    "NeteaseMusic": "NetEase Cloud Music",
+    "Onedrive": "OneDrive",
+    "Onedrive Sharelink": "OneDrive 共有リンク",
+    "OnedriveAPP": "OneDrive APP",
+    "OpenList": "OpenList",
+    "OpenListShare": "OpenList 共有",
+    "PikPak": "PikPak",
+    "PikPakShare": "PikPak 共有",
+    "ProtonDrive": "Proton Drive",
+    "Quark": "Quark",
+    "QuarkOpen": "Quark Open",
+    "QuarkTV": "Quark TV",
+    "S3": "S3 (オブジェクトストレージ)",
+    "SFTP": "SFTP",
+    "SMB": "SMB",
+    "Seafile": "Seafile",
+    "Strm": "Strm",
+    "Teambition": "Teambition",
+    "Teldrive": "Teldrive",
+    "Terabox": "TeraBox",
+    "Thunder": "Thunder (迅雷)",
+    "ThunderBrowser": "ThunderBrowser",
+    "ThunderBrowserExpert": "ThunderBrowser Expert",
+    "ThunderExpert": "Thunder Expert",
+    "ThunderX": "ThunderX",
+    "ThunderXExpert": "ThunderX Expert",
+    "UC": "UC ネットディスク",
+    "UCTV": "UC TV",
+    "USS": "Upyun Storage (USS)",
+    "UrlTree": "URL ツリー",
+    "Virtual": "仮想ストレージ",
+    "WPS": "WPS クラウド",
+    "WebDav": "WebDAV",
+    "WeiYun": "Tencent WeiYun",
+    "WoPan": "China Unicom Cloud (WoPan)",
+    "YandexDisk": "Yandex Disk",
+    "cloudflare_imgbed": "Cloudflare ImgBed",
+    "ASMR.ONE": "ASMR.ONE",
+    "JMComic": "JMComic",
+    "GalGames": "GalGames (gal.games)",
+    "TransferIt": "Transfer.it",
+    "TransferItReplica": "Transfer.it レプリカ"
+  },
+  "ASMR.ONE": {
+    "api_url": "API URL",
+    "cache_root": "キャッシュルートディレクトリ",
+    "cache_root-tips": "デフォルトは <OpenList data directory>/cache/asmrone です。各ストレージおよび API URL ごとに独立したキャッシュを持ちます。",
+    "requests_per_second": "メタデータリクエスト数/秒",
+    "requests_per_second-tips": "デフォルトは 1、並列数は 1 です。同じアップストリームを使用するストレージは設定された最小レートを共有します。",
+    "sync_hours": "カタログ同期間隔（時間）",
+    "full_sync_days": "全カタログチェック間隔（日）",
+    "root_folder_path": "ルートフォルダパス"
+  },
+  "GalGames": {
+    "root_folder_path": "ルートフォルダパス",
+    "api_url": "API URL",
+    "api_url-tips": "/v1 を含む公開 JSON API のベース URL",
+    "page_size": "ページサイズ",
+    "page_size-tips": "一覧ページあたりにリクエストする項目数（1〜200）"
+  },
+  "TransferIt": {
+    "auth_mode": "認証モード",
+    "auth_mode-tips": "匿名の一時 MEGA セッションまたはログイン済みの MEGA アカウントを使用します",
+    "auth_modes": {
+      "anonymous": "匿名モード",
+      "logged_in": "ログイン済み MEGA アカウント"
+    },
+    "email": "MEGA メールアドレス",
+    "email-tips": "認証モードが「ログイン済み MEGA アカウント」の場合に必須です",
+    "password": "MEGA パスワード",
+    "password-tips": "ログインモード用のアカウントパスワード",
+    "anon_policy": "匿名セッションポリシー",
+    "anon_policy-tips": "リモート削除や更新のために管理対象の一時セッションを永続化するか、ローカルで破棄するかを設定します",
+    "anon_policys": {
+      "managed": "管理対象（一時セッションを永続化）",
+      "discard": "ローカルで破棄"
+    },
+    "anon_shard_max_files": "匿名シャードあたりの最大ファイル数",
+    "anon_shard_max_files-tips": "新しいシャードに切り替えるまでの1匿名一時セッションあたりの最大ファイル数",
+    "direct_redirect": "直接リダイレクト",
+    "direct_redirect-tips": "OpenList / Worker 経由でプロキシせず、ダウンロードを直接 gfs へリダイレクトします",
+    "allow_client_offload": "クライアントオフロードを許可",
+    "allow_client_offload-tips": "Web UI がブラウザ内で直接 gfs 直リンクを発行することを許可します（公開の transfer.it リンクが露出します）",
+    "enable_direct_upload": "直接アップロードを有効化",
+    "enable_direct_upload-tips": "クライアントから Transfer.it ストレージサーバーへチャンクを直接アップロードできるようにします",
+    "default_password": "デフォルトの転送パスワード",
+    "default_password-tips": "新規作成された転送に適用される任意のパスワード",
+    "delete_grace_seconds": "削除猶予期間（秒）",
+    "delete_grace_seconds-tips": "削除を公開してからアップストリームの転送をリモート削除するまでの待機時間",
+    "auto_prune_expired": "期限切れ転送を自動削除",
+    "auto_prune_expired-tips": "メンテナンス時にローカルの期限切れ転送エントリを自動的に削除します",
+    "sync_mode": "リレー同期モード",
+    "sync_mode-tips": "読み取り専用レプリカ向けに、暗号化されたカタログ差分とスナップショットを S3/R2 リレーへ公開します",
+    "sync_modes": {
+      "none": "なし",
+      "s3": "S3 / Cloudflare R2"
+    },
+    "catalog_id": "カタログ ID",
+    "catalog_id-tips": "この Transfer.it カタログの一意な識別子（空欄時は自動生成）",
+    "catalog_read_key": "カタログ読み取りキー",
+    "catalog_read_key-tips": "TransferItReplica インスタンスと共有する Base64url 暗号化キー",
+    "vault_key": "Vault キー",
+    "vault_key-tips": "セッションとライター状態を vault/writer_state.enc へ同期するためのプライベート AES-256-GCM キー（transferit-manager とのみ共有し、レプリカには絶対に共有しないでください）",
+    "relay_bucket": "リレーバケット",
+    "relay_bucket-tips": "暗号化されたカタログマニフェストと差分を保存する S3 または Cloudflare R2 バケット名",
+    "relay_endpoint": "リレーエンドポイント",
+    "relay_endpoint-tips": "カスタム S3 互換エンドポイント URL（例: Cloudflare R2 エンドポイント）",
+    "relay_region": "リレーリージョン",
+    "relay_region-tips": "S3 リージョン名（Cloudflare R2 の場合は auto を指定）",
+    "relay_access_key": "リレーアクセスキー",
+    "relay_access_key-tips": "リレーバケットへの読み書き権限を持つ S3/R2 アクセスキー ID",
+    "relay_secret_key": "リレーシークレットキー",
+    "relay_secret_key-tips": "S3/R2 シークレットアクセスキー",
+    "relay_prefix": "リレーキープレフィックス",
+    "relay_prefix-tips": "リレーバケット内のオブジェクトキープレフィックス",
+    "relay_path_style": "リレー パス形式アドレッシング",
+    "relay_path_style-tips": "バーチャルホスト形式ではなくパス形式の S3 リクエストを使用します",
+    "sync_interval": "同期間隔（秒）",
+    "sync_interval-tips": "カタログの変更をリレーへ公開する頻度"
+  },
+  "TransferItReplica": {
+    "source_subpath": "ソースサブパス",
+    "source_subpath-tips": "このレプリカのルートとしてマウントするアップストリームカタログ内のサブパス",
+    "direct_redirect": "直接リダイレクト",
+    "direct_redirect-tips": "OpenList / Worker 経由でプロキシせず、ダウンロードを直接 gfs へリダイレクトします",
+    "allow_client_offload": "クライアントオフロードを許可",
+    "allow_client_offload-tips": "Web UI がブラウザ内で直接 gfs 直リンクを発行することを許可します（公開の transfer.it リンクが露出します）",
+    "sync_mode": "リレー同期モード",
+    "sync_mode-tips": "S3/R2 リレーから暗号化されたカタログ差分とスナップショットを取得します",
+    "sync_modes": {
+      "s3": "S3 / Cloudflare R2",
+      "none": "なし"
+    },
+    "catalog_id": "カタログ ID",
+    "catalog_id-tips": "アップストリームの TransferIt ライターストレージと一致するカタログ ID",
+    "catalog_read_key": "カタログ読み取りキー",
+    "catalog_read_key-tips": "アップストリームの TransferIt ライターストレージから提供される Base64url 復号キー",
+    "relay_bucket": "リレーバケット",
+    "relay_bucket-tips": "暗号化されたカタログマニフェストと差分を保存する S3 または Cloudflare R2 バケット名",
+    "relay_endpoint": "リレーエンドポイント",
+    "relay_endpoint-tips": "カスタム S3 互換エンドポイント URL（例: Cloudflare R2 エンドポイント）",
+    "relay_region": "リレーリージョン",
+    "relay_region-tips": "S3 リージョン名（Cloudflare R2 の場合は auto を指定）",
+    "relay_access_key": "リレーアクセスキー",
+    "relay_access_key-tips": "リレーバケット用の読み取り専用 S3/R2 アクセスキー ID",
+    "relay_secret_key": "リレーシークレットキー",
+    "relay_secret_key-tips": "読み取り専用 S3/R2 シークレットアクセスキー",
+    "relay_prefix": "リレーキープレフィックス",
+    "relay_prefix-tips": "リレーバケット内のオブジェクトキープレフィックス",
+    "relay_path_style": "リレー パス形式アドレッシング",
+    "relay_path_style-tips": "バーチャルホスト形式ではなくパス形式の S3 リクエストを使用します",
+    "poll_interval": "ポーリング間隔（秒）",
+    "poll_interval-tips": "レプリカがリレーにカタログ更新を確認する間隔"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "title": "プラグイン",
+  "name": "プラグイン名",
+  "type": "種類",
+  "version": "バージョン",
+  "author": "作者",
+  "status_col": "ステータス",
+  "empty_desc": "説明はありません",
+  "subtitle": "ZIP ファイルのアップロードやサードパーティ URL からのインストールにより、OpenList 拡張機能を管理・設定します",
+  "search_placeholder": "名前、ID、説明、または権限でプラグインを検索...",
+  "filter_type": "種類で絞り込み",
+  "types": {
+    "all": "すべて",
+    "ui": "UI・ウィジェット",
+    "preview": "プレビュー",
+    "tool": "ツール",
+    "theme": "テーマ・エフェクト",
+    "integration": "連携機能",
+    "system": "システムコア"
+  },
+  "status": {
+    "enabled": "有効",
+    "disabled": "無効",
+    "builtin": "ビルトイン",
+    "custom": "カスタム",
+    "high_privilege": "高権限"
+  },
+  "actions": {
+    "install": "プラグインをインストール",
+    "reinstall": "再インストール",
+    "uninstall": "アンインストール",
+    "config": "設定",
+    "view_details": "詳細",
+    "enable": "有効化",
+    "disable": "無効化",
+    "export": "設定をエクスポート",
+    "import": "設定をインポート",
+    "refresh": "再読み込み",
+    "save": "設定を保存",
+    "cancel": "キャンセル",
+    "install_url": "URL からインストール"
+  },
+  "install_modal": {
+    "install_type": "インストール元",
+    "zip_tab": "ZIP パッケージをアップロード",
+    "url_tab": "URL からインストール",
+    "zip_file_label": "プラグイン ZIP パッケージ",
+    "zip_drop_title": "クリックして選択、またはプラグインの ZIP ファイルをここにドラッグ＆ドロップ",
+    "zip_drop_help": "plugin.json / manifest.json を含むオープンソースプラグインアーカイブに対応",
+    "url_label": "プラグインマニフェスト URL",
+    "url_placeholder": "例: https://raw.githubusercontent.com/.../plugin.json",
+    "url_help": "オープンソースプラグインの JSON マニフェストリンクに対応（GitHub Raw、jsDelivr、unpkg など）",
+    "high_privilege_label": "システム高権限を付与（Root / 管理者権限）",
+    "high_privilege_help": "低レベルファイルシステム API、ストレージドライバーの再読み込み、サイト設定全体の読み書き、生 HTTP リクエストへの直接アクセスを許可します",
+    "fetch_and_install": "取得してインストール"
+  },
+  "config_modal": {
+    "title": "プラグイン設定",
+    "no_config": "このプラグインには設定パラメータがありません。",
+    "save_success": "プラグイン設定を保存しました"
+  },
+  "delete_confirm": "このプラグインをアンインストールして削除してもよろしいですか？この操作は元に戻せません。",
+  "import_modal": {
+    "title": "プラグインバックアップをインポート",
+    "paste_json": "プラグインの JSON データをここに貼り付けてください",
+    "import_success": "プラグインをインポートしました"
+  },
+  "empty_installed": "プラグインはまだインストールされていません。「プラグインをインストール」をクリックして ZIP パッケージをアップロードするか、URL からインストールしてください。"
+}

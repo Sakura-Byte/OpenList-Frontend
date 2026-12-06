@@ -1,0 +1,31 @@
+{
+  "slot": "광고 슬롯",
+  "slots": {
+    "popup_ad": "팝업 광고",
+    "header_banner": "디렉터리 상단 배너",
+    "readme_sponsor": "설명 하단 스폰서",
+    "ad_recruit": "광고 슬롯 문의",
+    "subdir_sponsor": "하위 디렉터리 컴팩트 스폰서"
+  },
+  "title": "제목",
+  "subtitle": "부제목",
+  "body": "설명",
+  "image": "이미지 URL",
+  "cta_url": "대상 URL",
+  "cta_text": "버튼 텍스트",
+  "track_name": "추적 이름 (data-content-name)",
+  "track_piece": "추적 항목 (data-content-piece)",
+  "close_delay_sec": "닫기 지연 시간 (초)",
+  "close_delay_help": "0–10초로 제한되며, 0이 될 때까지 Esc 및 배경 클릭 닫기가 잠깁니다",
+  "allow_snooze": "'오늘 다시 보지 않기' 허용",
+  "freq_cap": "노출 빈도 제한",
+  "freq_caps": {
+    "visit": "방문할 때마다",
+    "session": "세션당 1회",
+    "12h": "12시간마다",
+    "24h": "24시간마다"
+  },
+  "path_prefix": "경로 접두사",
+  "priority": "우선순위",
+  "enabled": "활성화"
+}

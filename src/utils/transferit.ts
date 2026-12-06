@@ -57,6 +57,19 @@ export function evictTransferItCache(offload: ClientOffload) {
   evictCache(cacheKey(offload))
 }
 
+export function isTransferItOffload(
+  offload?: ClientOffload | null,
+): offload is ClientOffload {
+  return Boolean(
+    offload && offload.provider === "transferit" && offload.xh && offload.node,
+  )
+}
+
+export function warmMintTransferItDirectUrl(offload?: ClientOffload): void {
+  if (!isTransferItOffload(offload)) return
+  void mintTransferItDirectUrl(offload, false).catch(() => {})
+}
+
 const HASHCASH_WORKER_SOURCE = `
 function b64uDecode(str) {
   let s = str.replace(/-/g, "+").replace(/_/g, "/");

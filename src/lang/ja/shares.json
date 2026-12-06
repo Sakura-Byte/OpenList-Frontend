@@ -1,0 +1,43 @@
+{
+  "expires": "有効期限",
+  "id": "ID",
+  "id_placeholder": "カスタム ID（任意・空欄でランダム生成）",
+  "accessed": "アクセス回数",
+  "max_accessed": "最大アクセス回数",
+  "pwd": "共有コード",
+  "files": "共有パス",
+  "files_etc": " 他 {{more}} 件",
+  "files_placeholder": "ファイルまたはフォルダのパスを1行ずつ入力してください",
+  "add_path": "パスを追加",
+  "creator": "作成者",
+  "status": "ステータス",
+  "status_list": {
+    "disabled": "無効",
+    "invalid": "失効",
+    "work": "有効",
+    "denied": "権限なし"
+  },
+  "remark": "備考",
+  "readme": "説明",
+  "header": "上部説明",
+  "order_by": "並び替え基準",
+  "order_bys": {
+    "name": "名前",
+    "size": "サイズ",
+    "modified": "更新日時"
+  },
+  "order_direction": "並び順",
+  "order_directions": {
+    "asc": "昇順",
+    "desc": "降順"
+  },
+  "extract_folder": "フォルダの並び順",
+  "extract_folders": {
+    "front": "フォルダを先頭に表示",
+    "back": "フォルダを末尾に表示"
+  },
+  "input_password": "共有コードを入力してください",
+  "share_gone": "この共有リンクは有効期限切れ、または取り消されました",
+  "copy_msg": "リンクをコピー",
+  "no_permission_tip": "共有を作成するには「共有」権限が必要です。"
+}

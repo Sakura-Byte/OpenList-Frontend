@@ -174,7 +174,7 @@ const Preview = () => {
     }
 
     try {
-      const directUrl = await mintTransferItDirectUrl(offload, true)
+      const directUrl = await mintTransferItDirectUrl(offload, false)
       if (destroyed || seq !== trackSeq) return
       const mime = guessTransferItMimeType(
         offload.filename || audioObj._obj.name,

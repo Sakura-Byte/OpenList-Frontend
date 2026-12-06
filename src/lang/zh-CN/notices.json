@@ -1,0 +1,31 @@
+{
+  "title": "标题",
+  "summary": "摘要",
+  "summary_help": "用于顶部单行公告横幅展示",
+  "content": "正文（支持 Markdown）",
+  "content_help": "在公告详情弹窗中以 Markdown 渲染",
+  "severity": "级别",
+  "severities": {
+    "info": "通知",
+    "warning": "维护",
+    "critical": "重要"
+  },
+  "display_type": "展示方式",
+  "display_types": {
+    "auto": "自动（重要级别自动弹窗）",
+    "top_banner": "仅顶部横幅",
+    "modal": "仅弹窗",
+    "both": "横幅 + 弹窗"
+  },
+  "dismiss_strategy": "关闭策略",
+  "dismiss_strategies": {
+    "until_updated": "内容更新前不再提醒",
+    "24h": "24 小时内不再提醒",
+    "session": "本次会话内不再提醒"
+  },
+  "path_prefix": "路径前缀",
+  "sort": "排序权重",
+  "start_at": "开始时间",
+  "end_at": "结束时间",
+  "enabled": "启用"
+}

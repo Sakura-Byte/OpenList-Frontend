@@ -1,0 +1,31 @@
+{
+  "slot": "広告枠",
+  "slots": {
+    "popup_ad": "ポップアップ広告",
+    "header_banner": "ディレクトリ上部バナー",
+    "readme_sponsor": "説明欄下部スポンサー",
+    "ad_recruit": "広告掲載案内",
+    "subdir_sponsor": "サブディレクトリ小型スポンサー"
+  },
+  "title": "タイトル",
+  "subtitle": "サブタイトル",
+  "body": "説明文",
+  "image": "画像 URL",
+  "cta_url": "遷移先 URL",
+  "cta_text": "ボタンテキスト",
+  "track_name": "計測名 (data-content-name)",
+  "track_piece": "計測ピース (data-content-piece)",
+  "close_delay_sec": "閉じる待機時間（秒）",
+  "close_delay_help": "0〜10秒に制限され、カウントダウン中は Esc キーおよび背景クリックで閉じられません",
+  "allow_snooze": "「今日は表示しない」を許可",
+  "freq_cap": "表示頻度制限",
+  "freq_caps": {
+    "visit": "アクセスごと",
+    "session": "セッションごとに1回",
+    "12h": "12時間ごと",
+    "24h": "24時間ごと"
+  },
+  "path_prefix": "パスプレフィックス",
+  "priority": "優先度",
+  "enabled": "有効"
+}

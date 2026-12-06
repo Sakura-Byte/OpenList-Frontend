@@ -146,15 +146,7 @@ build_project() {
     log_step "==== Installing dependencies ===="
     pnpm install
 
-    log_step "==== Fetching i18n from GitHub release ===="
-    if [[ "$SKIP_I18N" == "false" ]]; then
-        if ! pnpm i18n:release; then
-            log_warning "Crowdin download failed, falling back to the edge beta release"
-            fetch_i18n_from_release "edge" || true
-        fi
-    else
-        log_warning "Skipping i18n fetch as requested."
-    fi
+    log_step "==== Preparing local i18n bundles ===="
 
     # Always generate entry.ts and fill missing translation files for all languages
     log_info "Running i18n build script to generate entry.ts..."

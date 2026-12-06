@@ -7,7 +7,7 @@ import {
   onCleanup,
   onMount,
 } from "solid-js"
-import { useRouter, useLink } from "~/hooks"
+import { useRouter, useLink, useT } from "~/hooks"
 import {
   getMainColor,
   getSettingBool,
@@ -16,62 +16,107 @@ import {
 } from "~/store"
 import { ClientOffload, Obj, ObjType } from "~/types"
 import {
+  canUseTransferItMp4Mse,
   clearMediaElementSources,
+  CompatAVPlayerHandle,
+  composeTimeoutSignal,
   createTransferItRetryLimiter,
   ext,
   guessTransferItMimeType,
+  isTransferItMultiThreadEnabled,
   mintTransferItDirectUrl,
+  mountCompatAVPlayer,
+  notify,
   pathDir,
   pathJoin,
   restoreMediaPositionAndPlay,
   setMediaElementSource,
+  setTransferItMultiThreadEnabled,
+  startTransferItMp4Mse,
+  TransferItMp4MseHandle,
 } from "~/utils"
-import Artplayer from "artplayer"
-import { type Option } from "artplayer"
-import { type Setting } from "artplayer"
-import { type Events } from "artplayer"
-import artplayerPluginDanmuku from "artplayer-plugin-danmuku"
+import Artplayer, { type Events, type Option, type Setting } from "artplayer"
 import { type Option as DanmukuOption } from "artplayer-plugin-danmuku"
-import artplayerPluginAss from "~/components/artplayer-plugin-ass"
-import mpegts from "mpegts.js"
-import Hls from "hls.js"
+import type mpegts from "mpegts.js"
+import type Hls from "hls.js"
 import { currentLang } from "~/app/i18n"
-import { AutoHeightPlugin, VideoBox } from "./video_box"
+import { AutoHeightPlugin, VideoBox, type VideoEngineMode } from "./video_box"
 import { ArtPlayerIconsSubtitle } from "~/components/icons"
 import { useNavigate } from "@solidjs/router"
 import "./artplayer.css"
+
+const STREAM_CUSTOM_EXTS = new Set(["flv", "m2ts", "m3u8"])
+const COMPAT_DEFAULT_EXTS = new Set([
+  "mkv",
+  "avi",
+  "wmv",
+  "asf",
+  "rm",
+  "rmvb",
+  "ts",
+  "tp",
+  "vob",
+  "divx",
+  "3gp",
+])
+const ENGINE_MODE_SESSION_KEY = "video_engine_mode"
+
+function readInitialEngineMode(): VideoEngineMode {
+  if (typeof sessionStorage === "undefined") return "auto"
+  const raw = sessionStorage.getItem(ENGINE_MODE_SESSION_KEY)
+  if (raw === "artplayer" || raw === "compat") return raw
+  return "auto"
+}
 
 const Preview = () => {
   const { pathname, searchParams } = useRouter()
   const { proxyLink } = useLink()
   const navigate = useNavigate()
+  const t = useT()
+
+  const [autoNext, setAutoNext] = createSignal<boolean>()
+  const [engineMode, setEngineMode] = createSignal<VideoEngineMode>(
+    readInitialEngineMode(),
+  )
+  const [activeEngine, setActiveEngine] = createSignal<"artplayer" | "compat">(
+    "artplayer",
+  )
+
   const videos = createMemo(() =>
     objStore.objs.filter((obj) => obj.type === ObjType.VIDEO),
   )
+
+  let player: Artplayer
+  let flvPlayer: mpegts.Player | undefined
+  let hlsPlayer: Hls | undefined
+  let compatContainerRef: HTMLDivElement | undefined
+  let compatHandle: CompatAVPlayerHandle | null = null
+  let activeMse: TransferItMp4MseHandle | null = null
+  let cleanedUp = false
+  let nonTransferItCompatTried = false
+
   const next_video = () => {
     const index = videos().findIndex((f) => f.name === objStore.obj.name)
     if (index < videos().length - 1) {
       navigate(
         pathJoin(pathDir(location.pathname), videos()[index + 1].name) +
           "?auto_fullscreen=" +
-          player.fullscreen,
+          Boolean(player?.fullscreen),
       )
     }
   }
+
   const previous_video = () => {
     const index = videos().findIndex((f) => f.name === objStore.obj.name)
     if (index > 0) {
       navigate(
         pathJoin(pathDir(location.pathname), videos()[index - 1].name) +
           "?auto_fullscreen=" +
-          player.fullscreen,
+          Boolean(player?.fullscreen),
       )
     }
   }
-  let player: Artplayer
-  let flvPlayer: mpegts.Player
-  let hlsPlayer: Hls
-  const STREAM_CUSTOM_EXTS = new Set(["flv", "m2ts", "m3u8"])
+
   const transferItRetry = createTransferItRetryLimiter(2, 15_000)
   let switchSeq = 0
   let activeTransferIt: {
@@ -79,12 +124,137 @@ const Preview = () => {
     fallbackUrl: string
     mime: string
     currentUrl: string
+    mintedAt: number
     recovering: boolean
+    compatTried: boolean
     seq: number
     cancelMetadataRestore?: () => void
   } | null = null
 
   let cancelFallbackRestore: (() => void) | undefined
+
+  const stopArtPlayerMedia = () => {
+    activeMse?.destroy()
+    activeMse = null
+    activeTransferIt?.cancelMetadataRestore?.()
+    activeTransferIt = null
+    cancelFallbackRestore?.()
+    cancelFallbackRestore = undefined
+    flvPlayer?.destroy()
+    flvPlayer = undefined
+    hlsPlayer?.destroy()
+    hlsPlayer = undefined
+    if (player) {
+      player.pause()
+      clearMediaElementSources(player.video)
+      player.video.removeAttribute("src")
+    }
+  }
+
+  const subtitleAndDanmu = createMemo(() => {
+    const subtitle: Obj[] = []
+    let danmu: Obj | undefined
+    for (const obj of objStore.related) {
+      const name = obj.name.toLowerCase()
+      if (
+        name.endsWith(".srt") ||
+        name.endsWith(".ass") ||
+        name.endsWith(".vtt")
+      ) {
+        subtitle.push(obj)
+      } else if (!danmu && name.endsWith(".xml")) {
+        danmu = obj
+      }
+    }
+    return { subtitle, danmu }
+  })
+
+  const switchToCompat = async (opts: {
+    url: string
+    fileExt: string
+    offload?: ClientOffload
+    savedTime?: number
+    shouldResume?: boolean
+    disableMSE?: boolean
+    autoSwitchedNotice?: boolean
+    seqOverride?: number
+  }) => {
+    const seq = opts.seqOverride ?? ++switchSeq
+    stopArtPlayerMedia()
+    if (player) {
+      player.fullscreenWeb = false
+      player.fullscreen = false
+    }
+    setActiveEngine("compat")
+
+    if (opts.autoSwitchedNotice) {
+      notify.info(t("home.preview.switched_to_compat"))
+    }
+
+    const prevHandle = compatHandle
+    compatHandle = null
+    if (prevHandle) {
+      await prevHandle.destroy()
+    }
+    if (cleanedUp || seq !== switchSeq || !compatContainerRef) return
+
+    const externalSubtitles = subtitleAndDanmu().subtitle.map((item) => ({
+      source: proxyLink(item, true),
+      title: item.name,
+      lang: ext(item.name).toLowerCase(),
+    }))
+
+    try {
+      const handle = await mountCompatAVPlayer({
+        container: compatContainerRef,
+        rawUrl: opts.url,
+        fileName: objStore.obj.name,
+        fileExt: opts.fileExt,
+        offload: opts.offload,
+        externalSubtitles,
+        startTimeSec: opts.savedTime,
+        autoplay: opts.shouldResume ?? getSettingBool("video_autoplay"),
+        disableMSE: opts.disableMSE,
+        onEnded: () => {
+          if (!autoNext()) return
+          next_video()
+        },
+        onError: (err) => {
+          console.warn("Compat AVPlayer playback error:", err)
+        },
+      })
+      if (cleanedUp || seq !== switchSeq) {
+        await handle.destroy()
+        return
+      }
+      compatHandle = handle
+    } catch (err) {
+      console.warn("Failed to initialize compat AVPlayer:", err)
+    }
+  }
+
+  const probeDirectUrlReachable = async (
+    directUrl: string,
+  ): Promise<boolean> => {
+    const { signal, cleanup } = composeTimeoutSignal(undefined, 4_000)
+    try {
+      const resp = await fetch(directUrl, {
+        headers: { Range: "bytes=0-1" },
+        signal,
+      })
+      const reachable = resp.status === 206 || resp.status === 200
+      try {
+        await resp.body?.cancel()
+      } catch {
+        // Ignore body cancel failures
+      }
+      return reachable
+    } catch {
+      return false
+    } finally {
+      cleanup()
+    }
+  }
 
   const fallbackVideoToRaw = (
     fallbackUrl: string,
@@ -115,20 +285,68 @@ const Preview = () => {
 
     const savedTime = player.video.currentTime || 0
     const shouldResume = !player.video.paused || player.playing
+    const mediaErrCode = player.video.error?.code
+    const fileExt = ext(objStore.obj.name).toLowerCase()
 
-    if (!transferItRetry.canRetry()) {
-      console.warn(
-        "Transfer.it video retry limit reached, falling back to proxy URL",
-      )
-      fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
-      return
-    }
+    const tryAutoCompatOrRenew = async () => {
+      if (
+        engineMode() === "auto" &&
+        !state.compatTried &&
+        !STREAM_CUSTOM_EXTS.has(fileExt)
+      ) {
+        if (mediaErrCode === MediaError.MEDIA_ERR_DECODE) {
+          state.compatTried = true
+          await switchToCompat({
+            url: state.fallbackUrl,
+            fileExt,
+            offload: state.offload,
+            savedTime,
+            shouldResume,
+            disableMSE: true,
+            autoSwitchedNotice: true,
+          })
+          return
+        }
 
-    mintTransferItDirectUrl(state.offload, true)
-      .then((freshUrl) => {
-        if (activeTransferIt !== state || state.seq !== switchSeq) return
+        if (state.currentUrl && Date.now() - state.mintedAt < 20_000) {
+          const urlReachable = await probeDirectUrlReachable(state.currentUrl)
+          if (
+            cleanedUp ||
+            activeTransferIt !== state ||
+            state.seq !== switchSeq
+          )
+            return
+          if (urlReachable) {
+            state.compatTried = true
+            await switchToCompat({
+              url: state.fallbackUrl,
+              fileExt,
+              offload: state.offload,
+              savedTime,
+              shouldResume,
+              disableMSE: true,
+              autoSwitchedNotice: true,
+            })
+            return
+          }
+        }
+      }
+
+      if (!transferItRetry.canRetry()) {
+        console.warn(
+          "Transfer.it video retry limit reached, falling back to proxy URL",
+        )
+        fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
+        return
+      }
+
+      try {
+        const freshUrl = await mintTransferItDirectUrl(state.offload, true)
+        if (cleanedUp || activeTransferIt !== state || state.seq !== switchSeq)
+          return
         state.recovering = false
         state.currentUrl = freshUrl
+        state.mintedAt = Date.now()
         player.option.url = freshUrl
         state.cancelMetadataRestore?.()
         state.cancelMetadataRestore = restoreMediaPositionAndPlay(
@@ -143,16 +361,20 @@ const Preview = () => {
           state.mime,
           handleTransferItError,
         )
-      })
-      .catch((err) => {
+      } catch (err) {
         console.warn(
           "Transfer.it video recovery mint failed, falling back to proxy URL:",
           err,
         )
-        if (activeTransferIt !== state || state.seq !== switchSeq) return
+        if (cleanedUp || activeTransferIt !== state || state.seq !== switchSeq)
+          return
         fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
-      })
+      }
+    }
+
+    void tryAutoCompatOrRenew()
   }
+
   let option: Option = {
     container: "#video-player",
     volume: 1.0,
@@ -174,9 +396,6 @@ const Preview = () => {
     miniProgressBar: false,
     playsInline: true,
     theme: getMainColor(),
-    // layers: [],
-    // settings: [],
-    // contextmenu: [],
     controls: [
       {
         name: "previous-button",
@@ -200,11 +419,9 @@ const Preview = () => {
       },
     ],
     quality: [],
-    // highlight: [],
     plugins: [AutoHeightPlugin],
     whitelist: [],
     settings: [],
-    // subtitle:{}
     moreVideoAttr: {
       // @ts-ignore
       "webkit-playsinline": true,
@@ -213,37 +430,55 @@ const Preview = () => {
     },
     customType: {
       flv: function (video: HTMLMediaElement, url: string) {
+        const seq = switchSeq
         flvPlayer?.destroy()
-        flvPlayer = mpegts.createPlayer(
-          {
-            type: "flv",
-            url: url,
-          },
-          { referrerPolicy: "same-origin" },
-        )
-        flvPlayer.attachMediaElement(video)
-        flvPlayer.load()
+        flvPlayer = undefined
+        void import("mpegts.js").then(({ default: mpegtsMod }) => {
+          if (cleanedUp || seq !== switchSeq) return
+          const instance = mpegtsMod.createPlayer(
+            {
+              type: "flv",
+              url: url,
+            },
+            { referrerPolicy: "same-origin" },
+          )
+          flvPlayer = instance
+          instance.attachMediaElement(video)
+          instance.load()
+        })
       },
       m2ts: function (video: HTMLMediaElement, url: string) {
+        const seq = switchSeq
         flvPlayer?.destroy()
-        flvPlayer = mpegts.createPlayer(
-          {
-            type: "m2ts",
-            url: url,
-          },
-          { referrerPolicy: "same-origin" },
-        )
-        flvPlayer.attachMediaElement(video)
-        flvPlayer.load()
+        flvPlayer = undefined
+        void import("mpegts.js").then(({ default: mpegtsMod }) => {
+          if (cleanedUp || seq !== switchSeq) return
+          const instance = mpegtsMod.createPlayer(
+            {
+              type: "m2ts",
+              url: url,
+            },
+            { referrerPolicy: "same-origin" },
+          )
+          flvPlayer = instance
+          instance.attachMediaElement(video)
+          instance.load()
+        })
       },
       m3u8: function (video: HTMLMediaElement, url: string) {
+        const seq = switchSeq
         hlsPlayer?.destroy()
-        hlsPlayer = new Hls()
-        hlsPlayer.loadSource(url)
-        hlsPlayer.attachMedia(video)
-        if (!video.src) {
-          video.src = url
-        }
+        hlsPlayer = undefined
+        void import("hls.js").then(({ default: HlsMod }) => {
+          if (cleanedUp || seq !== switchSeq) return
+          const instance = new HlsMod()
+          hlsPlayer = instance
+          instance.loadSource(url)
+          instance.attachMedia(video)
+          if (!video.src) {
+            video.src = url
+          }
+        })
       },
       transferit: function (video: HTMLMediaElement, url: string) {
         const state = activeTransferIt
@@ -259,6 +494,42 @@ const Preview = () => {
         state.currentUrl = url
         setMediaElementSource(video, url, state.mime, handleTransferItError)
       },
+      transferit_mse: function (video: HTMLMediaElement, _url: string) {
+        const state = activeTransferIt
+        if (!state || state.seq !== switchSeq) return
+        activeMse?.destroy()
+        const seq = state.seq
+        const savedTime = video.currentTime || 0
+        const shouldResume = !video.paused || player.playing
+
+        activeMse = startTransferItMp4Mse({
+          video,
+          offload: state.offload,
+          initialTime: savedTime,
+          onUnsupportedCodec: (reason) => {
+            if (cleanedUp || seq !== switchSeq) return
+            activeMse = null
+            if (engineMode() === "auto") {
+              void switchToCompat({
+                url: state.fallbackUrl,
+                fileExt: ext(objStore.obj.name).toLowerCase(),
+                offload: state.offload,
+                savedTime: player.video.currentTime || savedTime,
+                shouldResume: true,
+                disableMSE: true,
+                autoSwitchedNotice: true,
+              })
+            } else {
+              void activateNativeTransferIt(state, savedTime, shouldResume)
+            }
+          },
+          onFallbackNative: () => {
+            if (cleanedUp || seq !== switchSeq) return
+            activeMse = null
+            void activateNativeTransferIt(state, savedTime, shouldResume)
+          },
+        })
+      },
     },
     lang: ["en", "zh-cn", "zh-tw"].includes(currentLang().toLowerCase())
       ? (currentLang().toLowerCase() as string)
@@ -269,44 +540,112 @@ const Preview = () => {
     autoOrientation: true,
     airplay: true,
   }
-  const subtitleAndDanmu = createMemo(() => {
-    const subtitle: Obj[] = []
-    let danmu: Obj | undefined
-    for (const obj of objStore.related) {
-      const name = obj.name.toLowerCase()
-      if (
-        name.endsWith(".srt") ||
-        name.endsWith(".ass") ||
-        name.endsWith(".vtt")
-      ) {
-        subtitle.push(obj)
-      } else if (!danmu && name.endsWith(".xml")) {
-        danmu = obj
+
+  const activateNativeTransferIt = async (
+    state: NonNullable<typeof activeTransferIt>,
+    savedTime: number,
+    shouldResume: boolean,
+  ) => {
+    try {
+      const directUrl = await mintTransferItDirectUrl(state.offload, false)
+      if (cleanedUp || activeTransferIt !== state || state.seq !== switchSeq)
+        return
+      state.mintedAt = Date.now()
+      player.option.type = "transferit"
+      if (savedTime > 0 || shouldResume) {
+        state.cancelMetadataRestore?.()
+        state.cancelMetadataRestore = restoreMediaPositionAndPlay(
+          player.video,
+          savedTime,
+          shouldResume,
+          () => player.play(),
+        )
       }
+      await player.switchUrl(directUrl).catch(() => {})
+    } catch (err) {
+      console.warn(
+        "Transfer.it video direct mint failed, falling back to proxy URL:",
+        err,
+      )
+      if (cleanedUp || activeTransferIt !== state || state.seq !== switchSeq)
+        return
+      fallbackVideoToRaw(state.fallbackUrl, savedTime, shouldResume)
     }
-    return { subtitle, danmu }
-  })
+  }
 
   // TODO: add a switch in manage panel to choose whether to enable `libass-wasm`
   const enableEnhanceAss = true
 
-  const switchUrl = (url: string) => {
+  const startPlaybackForUrl = (
+    url: string,
+    opts?: { savedTime?: number; shouldResume?: boolean },
+  ) => {
     const seq = ++switchSeq
-    activeTransferIt?.cancelMetadataRestore?.()
-    activeTransferIt = null
-    cancelFallbackRestore?.()
-    cancelFallbackRestore = undefined
+    nonTransferItCompatTried = false
+    stopArtPlayerMedia()
     transferItRetry.reset()
 
-    const { playing } = player
-    player.pause()
+    const savedTime = opts?.savedTime ?? 0
+    const shouldResume =
+      opts?.shouldResume ??
+      (Boolean(player.playing) || getSettingBool("video_autoplay"))
+
+    const offload = objStore.client_offload
+    const fileExt = ext(objStore.obj.name).toLowerCase()
+    const mode = engineMode()
+
+    if (
+      mode === "compat" ||
+      (mode === "auto" && COMPAT_DEFAULT_EXTS.has(fileExt))
+    ) {
+      void switchToCompat({
+        url,
+        fileExt,
+        offload,
+        savedTime,
+        shouldResume,
+        disableMSE: mode === "compat",
+        seqOverride: seq,
+      })
+      return
+    }
+
+    if (compatHandle) {
+      const oldHandle = compatHandle
+      compatHandle = null
+      void oldHandle.destroy()
+    }
+    setActiveEngine("artplayer")
+
     player.option.id = pathname()
     if (!player.video.crossOrigin) {
       player.video.crossOrigin = "anonymous"
     }
 
-    const offload = objStore.client_offload
-    const fileExt = ext(objStore.obj.name).toLowerCase()
+    if (
+      offload?.provider === "transferit" &&
+      !STREAM_CUSTOM_EXTS.has(fileExt)
+    ) {
+      player.setting.update({
+        name: "setting_transferit_multithread",
+        html: t("home.preview.transferit_multithread"),
+        switch: isTransferItMultiThreadEnabled(),
+        onSwitch: (item: Setting) => {
+          const nextVal = !item.switch
+          setTransferItMultiThreadEnabled(nextVal)
+          const tNow = player.video.currentTime || 0
+          const playingNow = !player.video.paused || player.playing
+          startPlaybackForUrl(objStore.raw_url, {
+            savedTime: tNow,
+            shouldResume: playingNow,
+          })
+          return nextVal
+        },
+      })
+    } else if (player.setting.find("setting_transferit_multithread")) {
+      player.setting.remove("setting_transferit_multithread")
+    }
+
     if (
       offload?.provider === "transferit" &&
       !STREAM_CUSTOM_EXTS.has(fileExt)
@@ -315,50 +654,46 @@ const Preview = () => {
         offload.filename || objStore.obj.name,
         "video/mp4",
       )
-      const state = {
+      const state: NonNullable<typeof activeTransferIt> = {
         offload,
         fallbackUrl: url,
         mime,
         currentUrl: "",
+        mintedAt: Date.now(),
         recovering: false,
+        compatTried: false,
         seq,
       }
       activeTransferIt = state
-      mintTransferItDirectUrl(offload, true)
-        .then((directUrl) => {
-          if (activeTransferIt !== state || state.seq !== switchSeq) return
-          player.option.type = "transferit"
-          player
-            .switchUrl(directUrl)
-            .catch(() => {})
-            .finally(() => {
-              if (state.seq === switchSeq && playing) {
-                player.play().catch(() => {})
-              }
-            })
-        })
-        .catch((err) => {
-          console.warn(
-            "Transfer.it video direct mint failed, falling back to proxy URL:",
-            err,
+
+      if (canUseTransferItMp4Mse(offload, fileExt)) {
+        player.option.type = "transferit_mse"
+        if (savedTime > 0 || shouldResume) {
+          state.cancelMetadataRestore = restoreMediaPositionAndPlay(
+            player.video,
+            savedTime,
+            shouldResume,
+            () => player.play(),
           )
-          if (activeTransferIt !== state || state.seq !== switchSeq) return
-          activeTransferIt = null
-          clearMediaElementSources(player.video)
-          player.option.type = ext(objStore.obj.name)
-          player
-            .switchUrl(url)
-            .catch(() => {})
-            .finally(() => {
-              if (seq === switchSeq && playing) {
-                player.play().catch(() => {})
-              }
-            })
-        })
+        }
+        player.switchUrl(url).catch(() => {})
+      } else {
+        void activateNativeTransferIt(state, savedTime, shouldResume)
+      }
     } else {
       clearMediaElementSources(player.video)
       player.option.type = ext(objStore.obj.name)
-      player.switchUrl(url).finally(() => playing && player.play())
+      if (savedTime > 0) {
+        cancelFallbackRestore = restoreMediaPositionAndPlay(
+          player.video,
+          savedTime,
+          shouldResume,
+          () => player.play(),
+        )
+      }
+      player
+        .switchUrl(url)
+        .finally(() => shouldResume && savedTime === 0 && player.play())
     }
 
     const { subtitle, danmu } = subtitleAndDanmu()
@@ -380,7 +715,6 @@ const Preview = () => {
       }
     }
     if (subtitle.length) {
-      // render subtitle toggle menu
       const innerMenu: Setting[] = [
         {
           name: "setting_subtitle_display",
@@ -391,7 +725,6 @@ const Preview = () => {
             item.tooltip = item.switch ? "Hide" : "Show"
             setSubtitleVisible(!item.switch)
 
-            // sync menu subtitle tooltip
             const menu_sub = this.setting.find("setting_subtitle")
             menu_sub && (menu_sub.tooltip = item.tooltip)
 
@@ -429,11 +762,26 @@ const Preview = () => {
         if (enableEnhanceAss && ext(item.name).toLowerCase() === "ass") {
           isEnhanceAssMode = true
           if (!player.plugins.artplayerPluginAss) {
-            player.plugins.add(artplayerPluginAss({ subUrl: item.url }))
+            const subSeq = switchSeq
+            const subUrl = item.url
+            void import("~/components/artplayer-plugin-ass").then(
+              ({ default: artplayerPluginAss }) => {
+                if (cleanedUp || subSeq !== switchSeq) return
+                if (!player.plugins.artplayerPluginAss) {
+                  player.plugins.add(artplayerPluginAss({ subUrl }))
+                } else {
+                  player.emit(
+                    "artplayer-plugin-ass:switch" as keyof Events,
+                    subUrl,
+                  )
+                }
+                setSubtitleVisible(isEnhanceAssMode)
+              },
+            )
           } else {
             this.emit("artplayer-plugin-ass:switch" as keyof Events, item.url)
+            setSubtitleVisible(true)
           }
-          setSubtitleVisible(true)
         } else {
           isEnhanceAssMode = false
           this.subtitle.switch(item.url, { name: item.name })
@@ -446,7 +794,6 @@ const Preview = () => {
 
         if (switcher && !switcher.switch) switcher.$html?.click?.()
 
-        // sync from display switcher
         return switcher?.tooltip
       }
       player.setting.update({
@@ -463,57 +810,133 @@ const Preview = () => {
         player.setting.remove("setting_subtitle")
       setSubtitleVisible(false)
     }
-    const danmukuPlugin = player.plugins.artplayerPluginDanmuku as ReturnType<
-      ReturnType<typeof artplayerPluginDanmuku>
-    >
-    if (danmukuPlugin) {
-      danmukuPlugin.reset()
-      danmukuPlugin.option.danmuku = []
-      danmukuPlugin.load(danmu ? proxyLink(danmu, true) : undefined)
+
+    const existingDanmuku = player.plugins.artplayerPluginDanmuku as
+      | ReturnType<
+          ReturnType<typeof import("artplayer-plugin-danmuku").default>
+        >
+      | undefined
+    if (existingDanmuku) {
+      existingDanmuku.reset()
+      existingDanmuku.option.danmuku = []
+      existingDanmuku.load(danmu ? proxyLink(danmu, true) : undefined)
     } else if (danmu) {
-      player.plugins.add(
-        artplayerPluginDanmuku({
-          speed: 5,
-          opacity: 1,
-          fontSize: 25,
-          mode: 0,
-          antiOverlap: false,
-          synchronousPlayback: false,
-          theme: "dark",
-          heatmap: true,
-          ...JSON.parse(localStorage.getItem("danmuku_config") || "{}"),
-          emitter: false,
-          danmuku: proxyLink(danmu, true),
-        }),
+      const danmuUrl = proxyLink(danmu, true)
+      const danmuSeq = switchSeq
+      void import("artplayer-plugin-danmuku").then(
+        ({ default: artplayerPluginDanmuku }) => {
+          if (cleanedUp || danmuSeq !== switchSeq) return
+          if (!player.plugins.artplayerPluginDanmuku) {
+            player.plugins.add(
+              artplayerPluginDanmuku({
+                speed: 5,
+                opacity: 1,
+                fontSize: 25,
+                mode: 0,
+                antiOverlap: false,
+                synchronousPlayback: false,
+                theme: "dark",
+                heatmap: true,
+                ...JSON.parse(localStorage.getItem("danmuku_config") || "{}"),
+                emitter: false,
+                danmuku: danmuUrl,
+              }),
+            )
+            player.on("artplayerPluginDanmuku:config", (opt) => {
+              const {
+                speed,
+                margin,
+                opacity,
+                mode,
+                modes,
+                fontSize,
+                antiOverlap,
+                synchronousPlayback,
+                heatmap,
+                visible,
+              } = opt as DanmukuOption
+              localStorage.setItem(
+                "danmuku_config",
+                JSON.stringify({
+                  speed,
+                  margin,
+                  opacity,
+                  mode,
+                  modes,
+                  fontSize,
+                  antiOverlap,
+                  synchronousPlayback,
+                  heatmap,
+                  visible,
+                }),
+              )
+            })
+          }
+        },
       )
-      player.on("artplayerPluginDanmuku:config", (option) => {
-        const {
-          speed,
-          margin,
-          opacity,
-          mode,
-          modes,
-          fontSize,
-          antiOverlap,
-          synchronousPlayback,
-          heatmap,
-          visible,
-        } = option as DanmukuOption
-        localStorage.setItem(
-          "danmuku_config",
-          JSON.stringify({
-            speed,
-            margin,
-            opacity,
-            mode,
-            modes,
-            fontSize,
-            antiOverlap,
-            synchronousPlayback,
-            heatmap,
-            visible,
-          }),
-        )
+    }
+  }
+
+  const switchUrl = (url: string) => {
+    startPlaybackForUrl(url)
+  }
+
+  const handleEngineModeChange = (nextMode: VideoEngineMode) => {
+    if (nextMode === engineMode()) return
+    const savedTime =
+      activeEngine() === "compat"
+        ? (compatHandle?.getCurrentTimeSec() ?? 0)
+        : player?.video.currentTime || 0
+    const shouldResume =
+      activeEngine() === "compat"
+        ? true
+        : Boolean(player && (!player.video.paused || player.playing))
+
+    setEngineMode(nextMode)
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(ENGINE_MODE_SESSION_KEY, nextMode)
+    }
+    startPlaybackForUrl(objStore.raw_url, {
+      savedTime,
+      shouldResume,
+    })
+  }
+
+  const handleNonTransferItError = () => {
+    if (activeEngine() !== "artplayer" || activeTransferIt) return
+    const fileExt = ext(objStore.obj.name).toLowerCase()
+    const mediaErrCode = player.video.error?.code
+
+    if (
+      mediaErrCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED &&
+      player.video.crossOrigin
+    ) {
+      console.log(
+        "Error detected. Trying to remove Cross-Origin attribute. Screenshot may not be available.",
+      )
+      player.video.crossOrigin = null
+      player.video.load()
+      return
+    }
+
+    if (
+      engineMode() === "auto" &&
+      !nonTransferItCompatTried &&
+      !STREAM_CUSTOM_EXTS.has(fileExt) &&
+      (mediaErrCode === MediaError.MEDIA_ERR_DECODE ||
+        mediaErrCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)
+    ) {
+      nonTransferItCompatTried = true
+      const savedTime = player.video.currentTime || 0
+      const shouldResume = !player.video.paused || player.playing
+      void switchToCompat({
+        url: objStore.raw_url,
+        fileExt,
+        offload: objStore.client_offload,
+        savedTime,
+        shouldResume,
+        disableMSE: true,
+        autoSwitchedNotice: true,
       })
     }
   }
@@ -521,14 +944,14 @@ const Preview = () => {
   onMount(() => {
     player = new Artplayer(option)
     createEffect(on(() => objStore.raw_url, switchUrl))
-    let auto_fullscreen: boolean
+    let auto_fullscreen = false
     switch (searchParams["auto_fullscreen"]) {
       case "true":
         auto_fullscreen = true
-      case "false":
-        auto_fullscreen = false
+        break
       default:
         auto_fullscreen = false
+        break
     }
     player.on("ready", () => {
       player.fullscreen = auto_fullscreen
@@ -541,29 +964,29 @@ const Preview = () => {
       if (!autoNext()) return
       next_video()
     })
-    player.on("video:error", handleTransferItError)
+    player.on("video:error", () => {
+      if (activeTransferIt) {
+        handleTransferItError()
+      } else {
+        handleNonTransferItError()
+      }
+    })
     player.on("error", () => {
       if (activeTransferIt) {
         handleTransferItError()
-        return
-      }
-      if (player.video.crossOrigin) {
-        console.log(
-          "Error detected. Trying to remove Cross-Origin attribute. Screenshot may not be available.",
-        )
-        player.video.crossOrigin = null
+      } else {
+        handleNonTransferItError()
       }
     })
   })
+
   onCleanup(() => {
+    cleanedUp = true
     switchSeq++
-    activeTransferIt?.cancelMetadataRestore?.()
-    activeTransferIt = null
-    cancelFallbackRestore?.()
-    cancelFallbackRestore = undefined
-    if (player?.video) {
-      clearMediaElementSources(player.video)
-    }
+    stopArtPlayerMedia()
+    const prevCompat = compatHandle
+    compatHandle = null
+    void prevCompat?.destroy()
     setShouldKeepState(false)
     if (player) {
       player.fullscreenWeb = false
@@ -571,13 +994,31 @@ const Preview = () => {
       player.pip && (player.pip = false)
       player.destroy()
     }
-    flvPlayer?.destroy()
-    hlsPlayer?.destroy()
   })
-  const [autoNext, setAutoNext] = createSignal()
+
   return (
-    <VideoBox onAutoNextChange={setAutoNext}>
-      <Box w="$full" h="60vh" id="video-player" />
+    <VideoBox
+      onAutoNextChange={setAutoNext}
+      engineMode={engineMode}
+      onEngineModeChange={handleEngineModeChange}
+    >
+      <Box
+        w="$full"
+        h="60vh"
+        id="video-player"
+        display={activeEngine() === "artplayer" ? "block" : "none"}
+      />
+      <Box
+        ref={compatContainerRef}
+        w="$full"
+        h="65vh"
+        minH="360px"
+        borderRadius="$md"
+        overflow="hidden"
+        bg="black"
+        id="avplayer-container"
+        display={activeEngine() === "compat" ? "block" : "none"}
+      />
     </VideoBox>
   )
 }

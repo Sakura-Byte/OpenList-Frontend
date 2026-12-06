@@ -1,0 +1,31 @@
+{
+  "slot": "广告位",
+  "slots": {
+    "popup_ad": "弹窗广告",
+    "header_banner": "目录顶部横幅",
+    "readme_sponsor": "说明底部赞助",
+    "ad_recruit": "广告位招租",
+    "subdir_sponsor": "子目录紧凑赞助"
+  },
+  "title": "标题",
+  "subtitle": "副标题",
+  "body": "补充说明",
+  "image": "图片地址",
+  "cta_url": "跳转链接",
+  "cta_text": "按钮文案",
+  "track_name": "统计名称（data-content-name）",
+  "track_piece": "统计物料标识（data-content-piece）",
+  "close_delay_sec": "关闭倒计时（秒）",
+  "close_delay_help": "范围 0–10 秒，倒计时期间禁止 Esc 和遮罩点击关闭",
+  "allow_snooze": "允许“今天不再显示”",
+  "freq_cap": "频次控制",
+  "freq_caps": {
+    "visit": "每次访问",
+    "session": "每次会话",
+    "12h": "每 12 小时",
+    "24h": "每 24 小时"
+  },
+  "path_prefix": "路径前缀",
+  "priority": "优先级",
+  "enabled": "启用"
+}

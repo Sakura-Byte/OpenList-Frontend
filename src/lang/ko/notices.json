@@ -1,0 +1,31 @@
+{
+  "title": "제목",
+  "summary": "요약",
+  "summary_help": "상단 한 줄 공지 배너에 표시됩니다",
+  "content": "내용 (Markdown)",
+  "content_help": "공지 상세 모달에서 Markdown으로 렌더링됩니다",
+  "severity": "중요도",
+  "severities": {
+    "info": "안내",
+    "warning": "점검",
+    "critical": "중요"
+  },
+  "display_type": "표시 방식",
+  "display_types": {
+    "auto": "자동 (중요 등급 시 모달 표시)",
+    "top_banner": "상단 배너만",
+    "modal": "모달만",
+    "both": "배너 + 모달"
+  },
+  "dismiss_strategy": "닫기 정책",
+  "dismiss_strategies": {
+    "until_updated": "내용이 업데이트될 때까지 다시 표시 안 함",
+    "24h": "24시간 동안 다시 표시 안 함",
+    "session": "현재 세션 동안 다시 표시 안 함"
+  },
+  "path_prefix": "경로 접두사",
+  "sort": "정렬 순서",
+  "start_at": "시작 시간",
+  "end_at": "종료 시간",
+  "enabled": "활성화"
+}

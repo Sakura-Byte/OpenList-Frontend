@@ -14,6 +14,7 @@ import {
   me,
   shouldKeepState,
 } from "~/store"
+import { ObjType } from "~/types"
 import {
   fsGet,
   fsList,
@@ -21,6 +22,7 @@ import {
   log,
   notify,
   pathJoin,
+  warmMintTransferItDirectUrl,
 } from "~/utils"
 import { useFetch } from "./useFetch"
 import { useRouter } from "./useRouter"
@@ -127,6 +129,13 @@ export const usePath = () => {
         ObjStore.setObj(data)
         ObjStore.setProvider(data.provider)
         ObjStore.setClientOffload(data.is_dir ? undefined : data.client_offload)
+        if (
+          !data.is_dir &&
+          (data.type === ObjType.VIDEO || data.type === ObjType.AUDIO) &&
+          data.client_offload?.provider === "transferit"
+        ) {
+          warmMintTransferItDirectUrl(data.client_offload)
+        }
         ObjStore.set({
           reader: data.reader,
           search_available: data.search_available ?? false,

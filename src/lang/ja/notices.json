@@ -1,0 +1,31 @@
+{
+  "title": "タイトル",
+  "summary": "概要",
+  "summary_help": "画面上部の1行お知らせバナーに表示されます",
+  "content": "本文（Markdown 対応）",
+  "content_help": "お知らせ詳細モーダル内で Markdown として描画されます",
+  "severity": "重要度",
+  "severities": {
+    "info": "情報",
+    "warning": "メンテナンス",
+    "critical": "重要"
+  },
+  "display_type": "表示方法",
+  "display_types": {
+    "auto": "自動（重要レベル時はモーダル表示）",
+    "top_banner": "上部バナーのみ",
+    "modal": "モーダルのみ",
+    "both": "バナー + モーダル"
+  },
+  "dismiss_strategy": "非表示ポリシー",
+  "dismiss_strategies": {
+    "until_updated": "内容が更新されるまで非表示",
+    "24h": "24時間非表示",
+    "session": "現在のセッション中は非表示"
+  },
+  "path_prefix": "パスプレフィックス",
+  "sort": "並び順",
+  "start_at": "開始日時",
+  "end_at": "終了日時",
+  "enabled": "有効"
+}
