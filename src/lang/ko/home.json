@@ -31,7 +31,7 @@
     "player_engine_standard": "표준 하드웨어 재생 (ArtPlayer)",
     "player_engine_compat": "호환 디코딩 (AV1/MKV)",
     "switched_to_compat": "지원되지 않는 형식 또는 코덱이 감지되어 호환 디코더로 자동 전환되었습니다",
-    "transferit_multithread": "Transfer.it 멀티스레드 프리페치",
+    "transferit_multithread": "멀티스레드 프리페치",
     "fullscreen": "전체 화면",
     "fullscreen_failed": "전체 화면 모드 전환에 실패했습니다",
     "exit_fullscreen": "전체 화면 종료",

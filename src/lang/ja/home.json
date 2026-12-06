@@ -31,7 +31,7 @@
     "player_engine_standard": "標準ハードウェア再生 (ArtPlayer)",
     "player_engine_compat": "互換デコード (AV1/MKV)",
     "switched_to_compat": "非対応フォーマット／コーデックのため互換デコーダーに切り替えました",
-    "transferit_multithread": "Transfer.it マルチスレッド先読み",
+    "transferit_multithread": "マルチスレッド先読み",
     "fullscreen": "全画面",
     "fullscreen_failed": "全画面モードの切り替えに失敗しました",
     "exit_fullscreen": "全画面を終了",

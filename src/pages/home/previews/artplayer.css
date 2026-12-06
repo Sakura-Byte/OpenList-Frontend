@@ -16,3 +16,45 @@
     display: none;
   }
 }
+
+/* Prevent long setting labels from pushing right-side controls (switches/arrows) off the panel */
+.art-video-player .art-settings .art-setting-panel .art-setting-item {
+  gap: 8px;
+}
+
+.art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item
+  .art-setting-item-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item
+  .art-setting-item-left-icon {
+  flex-shrink: 0;
+}
+
+.art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item
+  .art-setting-item-left-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item
+  .art-setting-item-right {
+  flex-shrink: 0;
+}

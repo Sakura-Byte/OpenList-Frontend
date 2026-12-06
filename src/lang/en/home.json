@@ -31,7 +31,7 @@
     "player_engine_standard": "Standard (ArtPlayer)",
     "player_engine_compat": "Compat Decode (AV1/MKV)",
     "switched_to_compat": "Switched to compatibility decoder for unsupported format/codec",
-    "transferit_multithread": "Transfer.it Multi-thread Prefetch",
+    "transferit_multithread": "Multi-thread",
     "fullscreen": "Fullscreen",
     "fullscreen_failed": "Failed to toggle fullscreen mode",
     "exit_fullscreen": "Exit fullscreen",
