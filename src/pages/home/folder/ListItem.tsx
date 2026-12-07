@@ -1,5 +1,5 @@
 import { useContextMenu } from "solid-contextmenu"
-import { Show, batch, createMemo } from "solid-js"
+import { Show, batch, createMemo, createSignal } from "solid-js"
 import { LinkWithPush } from "~/components"
 import {
   FileIcon,
@@ -9,7 +9,14 @@ import {
   IPlay,
   fileKind,
 } from "~/components/icons-tb"
-import { useLink, usePath, useRouter, useT, useUtil } from "~/hooks"
+import {
+  useDownload,
+  useLink,
+  usePath,
+  useRouter,
+  useT,
+  useUtil,
+} from "~/hooks"
 import { OrderBy, objStore, selectIndex } from "~/store"
 import { StoreObj } from "~/types"
 import { formatDate, getFileSize } from "~/utils"
@@ -41,6 +48,8 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
   const { show } = useContextMenu({ id: 1 })
   const { pathname, isShare, pushHref, to } = useRouter()
   const { rawLink, previewPage } = useLink()
+  const { downloadObj } = useDownload()
+  const [downloading, setDownloading] = createSignal(false)
   const { openWithDoubleClick, toggleWithClick, restoreSelectionCache } =
     useSelectWithMouse()
 
@@ -162,8 +171,15 @@ export const ListItem = (props: { obj: StoreObj; index: number }) => {
               class="ol-icon-btn"
               title={t("home.toolbar.download")}
               aria-label={t("home.toolbar.download")}
-              onClick={() => {
-                window.open(rawLink(props.obj, true), "_blank")
+              disabled={downloading()}
+              onClick={async () => {
+                if (downloading()) return
+                setDownloading(true)
+                try {
+                  await downloadObj(props.obj)
+                } finally {
+                  setDownloading(false)
+                }
               }}
             >
               <IDownload size={16} />

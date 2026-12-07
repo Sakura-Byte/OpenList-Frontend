@@ -366,26 +366,54 @@ export async function triggerTransferItBrowserDownload(
 export async function fetchTransferItOffloadForPath(
   path: string,
   password?: string,
+  isShare = false,
 ): Promise<ClientOffload | undefined> {
   try {
+    if (isShare) {
+      const resp: Awaited<PResp<{ client_offload?: ClientOffload }>> =
+        await r.post("/fs/get", {
+          path,
+          password: password || undefined,
+        })
+      const offload = resp?.data?.client_offload
+      return resp?.code === 200 && isTransferItOffload(offload)
+        ? offload
+        : undefined
+    }
     const resp: Awaited<PResp<ClientOffload>> = await r.post("/fs/other", {
       path,
       method: "transferit_offload",
       password: password || undefined,
       data: password ? { password } : undefined,
     })
-    if (
-      resp?.code === 200 &&
-      resp.data?.provider === "transferit" &&
-      resp.data.xh &&
-      resp.data.node
-    ) {
-      return resp.data
-    }
+    return resp?.code === 200 && isTransferItOffload(resp.data)
+      ? resp.data
+      : undefined
   } catch (err) {
     console.warn("Failed to fetch Transfer.it offload metadata:", err)
   }
   return undefined
+}
+
+export async function downloadTransferItByPath(options: {
+  fsPath: string
+  fallbackUrl: string
+  filename?: string
+  password?: string
+  isShare?: boolean
+}): Promise<void> {
+  const offload = await fetchTransferItOffloadForPath(
+    options.fsPath,
+    options.password,
+    Boolean(options.isShare),
+  )
+  if (isTransferItOffload(offload)) {
+    await triggerTransferItBrowserDownload(offload, options.fallbackUrl)
+    return
+  }
+  // User activation has expired across the async offload lookup, so use a hidden
+  // download anchor rather than window.open to avoid popup blockers.
+  clickHiddenAnchor(options.fallbackUrl, undefined, options.filename || "")
 }
 
 const MIME_BY_EXT: Record<string, string> = {

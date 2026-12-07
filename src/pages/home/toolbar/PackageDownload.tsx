@@ -104,12 +104,14 @@ const fetchPackageFileWithRetry = async (
   file: File,
   opts: RetryOptions,
   nameForError: string,
+  isShare: boolean,
 ) => {
   if (file.mayOffload) {
     if (!file.offload) {
       file.offload = await fetchTransferItOffloadForPath(
         file.fsPath,
         password(),
+        isShare,
       )
       if (!file.offload) {
         file.mayOffload = false
@@ -167,9 +169,7 @@ const PackageDownload = (props: { onClose: () => void }) => {
           ),
           fsPath,
           mayOffload:
-            !isShare() &&
-            obj.size > 0 &&
-            isTransferItCapableProvider(providerHint, obj),
+            obj.size > 0 && isTransferItCapableProvider(providerHint, obj),
         },
       ]
     } else {
@@ -238,14 +238,17 @@ const PackageDownload = (props: { onClose: () => void }) => {
             name = name.replace(`${saveName}/`, "")
           }
           setFetchings((prev) => [...prev, name])
-          return fetchPackageFileWithRetry(it.value, retryOpts, name).then(
-            (res) => {
-              ctrl.enqueue({
-                name,
-                stream: res.body,
-              })
-            },
-          )
+          return fetchPackageFileWithRetry(
+            it.value,
+            retryOpts,
+            name,
+            isShare(),
+          ).then((res) => {
+            ctrl.enqueue({
+              name,
+              stream: res.body,
+            })
+          })
         }
       },
     })

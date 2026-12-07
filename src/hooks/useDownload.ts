@@ -1,9 +1,21 @@
 import axios from "axios"
-import { local, password, selectedObjs as _selectedObjs } from "~/store"
-import { fsList, notify, pathBase, pathJoin } from "~/utils"
-import { getLinkByDirAndObj, useRouter, useT } from "~/hooks"
+import {
+  local,
+  objStore,
+  password,
+  selectedObjs as _selectedObjs,
+} from "~/store"
+import {
+  downloadTransferItByPath,
+  fsList,
+  isTransferItCapableProvider,
+  notify,
+  pathBase,
+  pathJoin,
+} from "~/utils"
+import { getLinkByDirAndObj, useLink, useRouter, useT } from "~/hooks"
 import { useSelectedLink } from "~/hooks"
-import { Obj } from "~/types"
+import { ArchiveObj, Obj } from "~/types"
 
 interface File {
   path: string
@@ -37,16 +49,51 @@ async function getSaveDir(rpc_url: string, rpc_secret: string) {
   }
   return save_dir
 }
+const canUseTransferItOffload = (obj: Obj): boolean => {
+  if (obj.is_dir || obj.size <= 0) return false
+  if ((obj as ArchiveObj).archive) return false
+  return isTransferItCapableProvider(objStore.provider, obj)
+}
+
 export const useDownload = () => {
+  const { rawLink } = useLink()
   const { rawLinks } = useSelectedLink()
   const t = useT()
   const { pathname, isShare } = useRouter()
+  const downloadObj = async (obj: Obj): Promise<void> => {
+    if (obj.is_dir) return
+    const fallbackUrl = rawLink(obj, true)
+    if (!canUseTransferItOffload(obj)) {
+      window.open(fallbackUrl, "_blank")
+      return
+    }
+    await downloadTransferItByPath({
+      fsPath: pathJoin(pathname(), obj.name),
+      fallbackUrl,
+      filename: obj.name,
+      password: password(),
+      isShare: isShare(),
+    })
+  }
   return {
+    downloadObj,
     batchDownloadSelected: () => {
-      const urls = rawLinks(true)
-      urls.forEach((url) => {
-        window.open(url, "_blank")
+      const files = _selectedObjs().filter((obj) => !obj.is_dir)
+      const directFiles = files.filter((obj) => !canUseTransferItOffload(obj))
+      const offloadFiles = files.filter((obj) => canUseTransferItOffload(obj))
+      directFiles.forEach((obj) => {
+        window.open(rawLink(obj, true), "_blank")
       })
+      if (offloadFiles.length > 0) {
+        void (async () => {
+          for (let i = 0; i < offloadFiles.length; i++) {
+            if (i > 0) {
+              await new Promise<void>((resolve) => setTimeout(resolve, 250))
+            }
+            await downloadObj(offloadFiles[i])
+          }
+        })()
+      }
     },
     sendToAria2: async () => {
       const selectedObjs = _selectedObjs()
