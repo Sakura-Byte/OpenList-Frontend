@@ -1,4 +1,5 @@
 import type { ClientOffload } from "~/types"
+import { isTransferItOffload } from "./transferit"
 import { evictTransferItCache, mintTransferItDirectUrl } from "./transferit"
 
 export const TRANSFERIT_MULTITHREAD_STORAGE_KEY = "video_transferit_multithread"
@@ -37,10 +38,7 @@ export function canMultiThreadTransferIt(
   offload?: ClientOffload | null,
 ): offload is ClientOffload {
   return Boolean(
-    offload &&
-    offload.provider === "transferit" &&
-    offload.xh &&
-    offload.node &&
+    isTransferItOffload(offload) &&
     typeof offload.size === "number" &&
     offload.size > 0,
   )

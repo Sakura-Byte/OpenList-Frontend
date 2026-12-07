@@ -41,11 +41,11 @@ export type FsSearchResp = PageResp<SearchNode>
 
 export interface ClientOffload {
   provider: "transferit"
-  xh: string
-  node: string
+  mint_mode?: "server" | "client"
+  path?: string
+  password?: string
   filename: string
   size: number
-  pw_hash?: string
 }
 
 export type FsGetResp = Resp<

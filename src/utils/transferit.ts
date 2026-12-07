@@ -1,40 +1,44 @@
 import type { ClientOffload, PResp } from "~/types"
 import { getPlatform } from "./compatibility"
+import { notify } from "./notify"
 import { r } from "./request"
 
-const MEGA_CS_ENDPOINT = "https://g.api.mega.co.nz/cs"
-const GFS_CACHE_TTL_MS = 45_000
+const GFS_CACHE_TTL_MS = 240_000
 const GFS_CACHE_MAX_ENTRIES = 500
-// Phones can need well over 10s for MEGA proof-of-work; the proxy fallback covers real failures.
-const HASHCASH_TIMEOUT_MS = 45_000
-
-const MEGA_ERROR_MESSAGES: Record<number, string> = {
-  [-8]: "Transfer.it link expired (-8)",
-  [-9]: "Transfer.it file not found or deleted (-9)",
-  [-11]: "Transfer.it access denied (-11)",
-  [-14]: "Transfer.it invalid password (-14)",
-  [-16]: "Transfer.it content unavailable (-16)",
-  [-19]: "Transfer.it download limit reached (-19)",
-}
 
 interface CacheEntry {
-  baseUrl: string
+  directUrl: string
   expiresAt: number
+}
+
+interface MintRespData {
+  url: string
+  base_url?: string
+  filename?: string
+  size?: number
+  expires_in?: number
+}
+
+export class TransferItRateLimitError extends Error {
+  readonly status = 429
+  constructor(message: string) {
+    super(message)
+    this.name = "TransferItRateLimitError"
+  }
 }
 
 const gfsUrlCache = new Map<string, CacheEntry>()
 const inFlightMints = new Map<string, Promise<string>>()
-let csSeq = 1
 
 function cacheKey(offload: ClientOffload): string {
-  return `${offload.xh}:${offload.node}:${offload.pw_hash ?? ""}`
+  return `${offload.path ?? ""}:${offload.filename}:${offload.size}`
 }
 
 function evictCache(key: string) {
   gfsUrlCache.delete(key)
 }
 
-function setCachedBaseUrl(key: string, baseUrl: string) {
+function setCachedDirectUrl(key: string, directUrl: string) {
   const now = Date.now()
   if (gfsUrlCache.size >= GFS_CACHE_MAX_ENTRIES) {
     for (const [k, entry] of gfsUrlCache) {
@@ -50,7 +54,7 @@ function setCachedBaseUrl(key: string, baseUrl: string) {
     }
   }
   gfsUrlCache.set(key, {
-    baseUrl,
+    directUrl,
     expiresAt: now + GFS_CACHE_TTL_MS,
   })
 }
@@ -62,9 +66,7 @@ export function evictTransferItCache(offload: ClientOffload) {
 export function isTransferItOffload(
   offload?: ClientOffload | null,
 ): offload is ClientOffload {
-  return Boolean(
-    offload && offload.provider === "transferit" && offload.xh && offload.node,
-  )
+  return Boolean(offload && offload.provider === "transferit" && offload.path)
 }
 
 // iOS/iPadOS WebKit suspends JS in background/PiP sessions, so media streams
@@ -73,214 +75,34 @@ export function shouldBypassTransferItMediaOffload(): boolean {
   return getPlatform() === "iOS"
 }
 
-export function warmMintTransferItDirectUrl(offload?: ClientOffload): void {
-  if (!isTransferItOffload(offload)) return
-  void mintTransferItDirectUrl(offload, false).catch(() => {})
-}
-
-const HASHCASH_WORKER_SOURCE = `
-function b64uDecode(str) {
-  let s = str.replace(/-/g, "+").replace(/_/g, "/");
-  while (s.length % 4) s += "=";
-  const bin = atob(s);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-function b64uEncode(bytes) {
-  let bin = "";
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
-}
-
-self.onmessage = async function (e) {
-  try {
-    const header = e.data;
-    const parts = String(header || "").split(":");
-    if (parts.length < 4 || parts[0] !== "1") {
-      throw new Error("Unsupported X-Hashcash challenge format");
-    }
-    if (!self.crypto || !self.crypto.subtle) {
-      throw new Error("WebCrypto subtle API unavailable in worker");
-    }
-    const easiness = Number.parseInt(parts[1], 10);
-    if (!Number.isFinite(easiness)) {
-      throw new Error("Invalid X-Hashcash easiness");
-    }
-    const tokenStr = parts[3];
-    const tokenBytes = b64uDecode(tokenStr);
-
-    const numReplications = 262144;
-    const slotSize = 48;
-    const buf = new Uint8Array(4 + numReplications * slotSize);
-    const slot = new Uint8Array(slotSize);
-    slot.set(tokenBytes.subarray(0, Math.min(tokenBytes.length, slotSize)));
-    for (let i = 0; i < numReplications; i++) {
-      buf.set(slot, 4 + i * slotSize);
-    }
-
-    const threshold =
-      ((((easiness & 63) << 1) + 1) << ((easiness >> 6) * 7 + 3)) >>> 0;
-
-    let counter = 0;
-    while (true) {
-      buf[0] = counter & 0xff;
-      buf[1] = (counter >>> 8) & 0xff;
-      buf[2] = (counter >>> 16) & 0xff;
-      buf[3] = (counter >>> 24) & 0xff;
-
-      const digest = await self.crypto.subtle.digest("SHA-256", buf);
-      const view = new DataView(digest);
-      if (view.getUint32(0, false) <= threshold) {
-        const prefixB64 = b64uEncode(buf.subarray(0, 4));
-        self.postMessage({ ok: true, value: "1:" + tokenStr + ":" + prefixB64 });
-        return;
-      }
-      counter = (counter + 1) >>> 0;
-      if (counter === 0) {
-        throw new Error("Hashcash search space exhausted");
-      }
-    }
-  } catch (err) {
-    self.postMessage({
-      ok: false,
-      error: err && err.message ? err.message : String(err),
-    });
-  }
-};
-`
-
-async function solveHashcashInWorker(challenge: string): Promise<string> {
-  const blob = new Blob([HASHCASH_WORKER_SOURCE], {
-    type: "application/javascript",
-  })
-  const workerUrl = URL.createObjectURL(blob)
-  const worker = new Worker(workerUrl)
-
-  return new Promise<string>((resolve, reject) => {
-    let settled = false
-    let cleaned = false
-    const cleanup = () => {
-      if (cleaned) return
-      cleaned = true
-      window.clearTimeout(timer)
-      worker.terminate()
-      URL.revokeObjectURL(workerUrl)
-    }
-
-    const timer = window.setTimeout(() => {
-      if (settled) return
-      settled = true
-      cleanup()
-      reject(new Error("Transfer.it Hashcash challenge timed out"))
-    }, HASHCASH_TIMEOUT_MS)
-
-    worker.onmessage = (event: MessageEvent) => {
-      if (settled) return
-      settled = true
-      cleanup()
-      const data = event.data as
-        { ok: true; value: string } | { ok: false; error?: string } | undefined
-      if (data && data.ok && data.value) {
-        resolve(data.value)
-      } else {
-        const errMsg = data && !data.ok ? data.error : undefined
-        reject(new Error(errMsg || "Transfer.it Hashcash solver failed"))
-      }
-    }
-
-    worker.onerror = (event: ErrorEvent) => {
-      if (settled) return
-      settled = true
-      cleanup()
-      reject(new Error(event.message || "Transfer.it Hashcash worker error"))
-    }
-
-    worker.postMessage(challenge)
-  })
-}
-
-function buildCsUrl(offload: ClientOffload): string {
-  const seq = csSeq++
-  const pwParam = offload.pw_hash
-    ? `&pw=${encodeURIComponent(offload.pw_hash)}`
-    : ""
-  return `${MEGA_CS_ENDPOINT}?id=${seq}&v=3&domain=transferit&x=${encodeURIComponent(offload.xh)}${pwParam}`
-}
-
-function formatMegaError(code: number): Error {
-  return new Error(
-    MEGA_ERROR_MESSAGES[code] ?? `Transfer.it API error (${code})`,
+async function requestServerMintUrl(
+  offload: ClientOffload,
+  forceRefresh: boolean,
+): Promise<string> {
+  const resp: Awaited<PResp<MintRespData>> = await r.post(
+    "/fs/transferit/mint",
+    {
+      path: offload.path,
+      password: offload.password || undefined,
+      force_refresh: forceRefresh,
+    },
   )
-}
-
-async function requestCsBaseUrl(offload: ClientOffload): Promise<string> {
-  const body = JSON.stringify([
-    { a: "g", n: offload.node, pt: 1, g: 1, ssl: 1 },
-  ])
-
-  const postCs = (extraHeaders?: Record<string, string>) =>
-    fetch(buildCsUrl(offload), {
-      method: "POST",
-      // text/plain avoids CORS preflight on initial public /cs calls
-      headers: {
-        "Content-Type": "text/plain",
-        ...extraHeaders,
-      },
-      body,
-    })
-
-  let resp = await postCs()
-  if (resp.status === 402) {
-    const challenge = resp.headers.get("X-Hashcash")
-    if (!challenge) {
-      throw new Error("Transfer.it API returned 402 without X-Hashcash header")
-    }
-    const solution = await solveHashcashInWorker(challenge)
-    resp = await postCs({ "X-Hashcash": solution })
-  }
-
-  if (!resp.ok) {
-    throw new Error(
-      `Transfer.it API HTTP ${resp.status} ${resp.statusText}`.trim(),
+  if (resp?.code === 429) {
+    throw new TransferItRateLimitError(
+      resp.message || "Too many concurrent requests",
     )
   }
-
-  const payload: unknown = await resp.json()
-  if (typeof payload === "number") {
-    throw formatMegaError(payload)
+  if (resp?.code !== 200 || !resp?.data?.url) {
+    throw new Error(resp?.message || "Failed to mint Transfer.it direct URL")
   }
-  if (!Array.isArray(payload) || payload.length === 0) {
-    throw new Error("Transfer.it API returned unexpected response shape")
-  }
-
-  const first = payload[0] as unknown
-  if (typeof first === "number") {
-    throw formatMegaError(first)
-  }
-  if (
-    !first ||
-    typeof first !== "object" ||
-    typeof (first as { g?: unknown }).g !== "string" ||
-    !(first as { g: string }).g
-  ) {
-    throw new Error("Transfer.it API response missing direct URL")
-  }
-
-  return (first as { g: string }).g
-}
-
-function formatDirectUrl(baseUrl: string, filename: string): string {
-  const normalizedBase = baseUrl.replace(/\/+$/, "")
-  return `${normalizedBase}/${encodeURIComponent(filename)}`
+  return resp.data.url
 }
 
 export async function mintTransferItDirectUrl(
   offload: ClientOffload,
   forceRefresh = false,
 ): Promise<string> {
-  if (!offload?.xh || !offload?.node) {
+  if (!offload?.path) {
     throw new Error("Invalid Transfer.it offload metadata")
   }
 
@@ -291,27 +113,31 @@ export async function mintTransferItDirectUrl(
     const cached = gfsUrlCache.get(key)
     if (cached) {
       if (Date.now() < cached.expiresAt) {
-        return formatDirectUrl(cached.baseUrl, offload.filename)
+        return cached.directUrl
       }
       evictCache(key)
     }
   }
 
-  let pending = inFlightMints.get(key)
+  let pending = forceRefresh ? undefined : inFlightMints.get(key)
   if (!pending) {
-    pending = requestCsBaseUrl(offload)
-      .then((baseUrl) => {
-        setCachedBaseUrl(key, baseUrl)
-        return baseUrl
-      })
-      .finally(() => {
+    const req = requestServerMintUrl(offload, forceRefresh).then(
+      (directUrl) => {
+        setCachedDirectUrl(key, directUrl)
+        return directUrl
+      },
+    )
+    if (!forceRefresh) {
+      pending = req.finally(() => {
         inFlightMints.delete(key)
       })
-    inFlightMints.set(key, pending)
+      inFlightMints.set(key, pending)
+    } else {
+      pending = req
+    }
   }
 
-  const baseUrl = await pending
-  return formatDirectUrl(baseUrl, offload.filename)
+  return pending
 }
 
 export async function fetchTransferItWithRetry(
@@ -349,10 +175,13 @@ export async function triggerTransferItBrowserDownload(
   fallbackUrl: string,
 ): Promise<void> {
   try {
-    // Force a fresh mint so the browser gets the full ~120s token window to connect.
-    const directUrl = await mintTransferItDirectUrl(offload, true)
+    const directUrl = await mintTransferItDirectUrl(offload, false)
     clickHiddenAnchor(directUrl)
   } catch (err) {
+    if (err instanceof TransferItRateLimitError) {
+      notify.warning(err.message)
+      return
+    }
     console.warn(
       "Transfer.it direct mint failed, falling back to proxy URL:",
       err,
@@ -376,9 +205,15 @@ export async function fetchTransferItOffloadForPath(
           password: password || undefined,
         })
       const offload = resp?.data?.client_offload
-      return resp?.code === 200 && isTransferItOffload(offload)
-        ? offload
-        : undefined
+      if (resp?.code === 200 && offload) {
+        const enriched: ClientOffload = {
+          ...offload,
+          path: offload.path || path,
+          password: password || undefined,
+        }
+        return isTransferItOffload(enriched) ? enriched : undefined
+      }
+      return undefined
     }
     const resp: Awaited<PResp<ClientOffload>> = await r.post("/fs/other", {
       path,
@@ -386,9 +221,14 @@ export async function fetchTransferItOffloadForPath(
       password: password || undefined,
       data: password ? { password } : undefined,
     })
-    return resp?.code === 200 && isTransferItOffload(resp.data)
-      ? resp.data
-      : undefined
+    if (resp?.code === 200 && resp.data) {
+      const enriched: ClientOffload = {
+        ...resp.data,
+        path: resp.data.path || path,
+        password: password || undefined,
+      }
+      return isTransferItOffload(enriched) ? enriched : undefined
+    }
   } catch (err) {
     console.warn("Failed to fetch Transfer.it offload metadata:", err)
   }
