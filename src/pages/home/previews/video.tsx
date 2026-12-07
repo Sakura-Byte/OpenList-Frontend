@@ -234,24 +234,39 @@ const Preview = () => {
     }
   }
 
-  const probeDirectUrlReachable = async (
-    directUrl: string,
-  ): Promise<boolean> => {
+  const isLikelyErrorContentType = (contentType: string | null): boolean => {
+    if (!contentType) return false
+    const mime = contentType.split(";")[0]?.trim().toLowerCase() ?? ""
+    return (
+      mime === "text/html" ||
+      mime === "application/json" ||
+      mime === "text/plain" ||
+      mime === "application/xml" ||
+      mime === "text/xml"
+    )
+  }
+
+  const probeMediaUrlPlayable = async (
+    mediaUrl: string,
+  ): Promise<{ playable: boolean; status?: number }> => {
+    if (!mediaUrl) return { playable: false }
     const { signal, cleanup } = composeTimeoutSignal(undefined, 4_000)
     try {
-      const resp = await fetch(directUrl, {
+      const resp = await fetch(mediaUrl, {
         headers: { Range: "bytes=0-1" },
         signal,
       })
-      const reachable = resp.status === 206 || resp.status === 200
+      const playable =
+        (resp.status === 206 || resp.status === 200) &&
+        !isLikelyErrorContentType(resp.headers.get("content-type"))
       try {
         await resp.body?.cancel()
       } catch {
         // Ignore body cancel failures
       }
-      return reachable
+      return { playable, status: resp.status }
     } catch {
-      return false
+      return { playable: false }
     } finally {
       cleanup()
     }
@@ -310,14 +325,14 @@ const Preview = () => {
         }
 
         if (state.currentUrl && Date.now() - state.mintedAt < 20_000) {
-          const urlReachable = await probeDirectUrlReachable(state.currentUrl)
+          const probe = await probeMediaUrlPlayable(state.currentUrl)
           if (
             cleanedUp ||
             activeTransferIt !== state ||
             state.seq !== switchSeq
           )
             return
-          if (urlReachable) {
+          if (probe.playable) {
             state.compatTried = true
             await switchToCompat({
               url: state.fallbackUrl,
@@ -923,15 +938,16 @@ const Preview = () => {
     }
 
     if (
-      engineMode() === "auto" &&
-      !nonTransferItCompatTried &&
-      !STREAM_CUSTOM_EXTS.has(fileExt) &&
-      (mediaErrCode === MediaError.MEDIA_ERR_DECODE ||
-        mediaErrCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED)
+      engineMode() !== "auto" ||
+      nonTransferItCompatTried ||
+      STREAM_CUSTOM_EXTS.has(fileExt)
     ) {
-      nonTransferItCompatTried = true
-      const savedTime = player.video.currentTime || 0
-      const shouldResume = !player.video.paused || player.playing
+      return
+    }
+
+    const savedTime = player.video.currentTime || 0
+    const shouldResume = !player.video.paused || player.playing
+    const triggerCompat = () => {
       void switchToCompat({
         url: objStore.raw_url,
         fileExt,
@@ -943,6 +959,38 @@ const Preview = () => {
         disableMSE: true,
         autoSwitchedNotice: true,
       })
+    }
+
+    if (mediaErrCode === MediaError.MEDIA_ERR_DECODE) {
+      nonTransferItCompatTried = true
+      triggerCompat()
+      return
+    }
+
+    if (mediaErrCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+      nonTransferItCompatTried = true
+      const seq = switchSeq
+      const targetUrl = player.video.currentSrc || objStore.raw_url
+      void (async () => {
+        const probe = await probeMediaUrlPlayable(targetUrl)
+        if (
+          cleanedUp ||
+          seq !== switchSeq ||
+          activeEngine() !== "artplayer" ||
+          activeTransferIt
+        ) {
+          return
+        }
+        if (!probe.playable) {
+          console.warn(
+            probe.status !== undefined
+              ? `Video request returned non-playable HTTP ${probe.status}, skipping compat decoder switch`
+              : "Video URL is unreachable or non-playable, skipping compat decoder switch",
+          )
+          return
+        }
+        triggerCompat()
+      })()
     }
   }
 
