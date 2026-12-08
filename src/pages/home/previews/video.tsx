@@ -1066,6 +1066,7 @@ const Preview = () => {
         w="$full"
         h="65vh"
         minH="360px"
+        flexShrink={0}
         borderRadius="$md"
         overflow="hidden"
         bg="black"

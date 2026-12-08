@@ -115,23 +115,109 @@ export const players: {
   },
 ]
 
+const MIN_PLAYER_HEIGHT = 180
+const MIN_MAX_PLAYER_HEIGHT = 240
+const FALLBACK_MAX_PLAYER_HEIGHT = 600
+const MAX_VIEWPORT_HEIGHT_RATIO = 0.75
+
+function getMaxPlayerHeight(): number {
+  if (typeof window === "undefined") return FALLBACK_MAX_PLAYER_HEIGHT
+  // Use layout viewport height rather than visualViewport so pinch-zoom never shrinks the player.
+  const viewportHeight =
+    window.innerHeight || document.documentElement.clientHeight || 0
+  if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) {
+    return FALLBACK_MAX_PLAYER_HEIGHT
+  }
+  return Math.max(
+    MIN_MAX_PLAYER_HEIGHT,
+    Math.floor(viewportHeight * MAX_VIEWPORT_HEIGHT_RATIO),
+  )
+}
+
 export const AutoHeightPlugin = (player: Artplayer) => {
   const { $container, $video } = player.template
-  const $videoBox = $container.parentElement!
+  // Keep #video-player at a definite, unshrunk height so .art-video-player { height: 100% }
+  // never overflows or collapses inside VideoBox's column flex layout on Safari/WebKit.
+  $container.style.flexShrink = "0"
+  $container.style.minHeight = "0"
 
-  player.on("ready", () => {
-    const offsetBottom = "1.75rem" // position bottom of "More" button + padding
-    $videoBox.style.maxHeight = `calc(100vh - ${$videoBox.offsetTop}px - ${offsetBottom})`
-    $videoBox.style.minHeight = "320px" // min width of mobile phone
-    player.autoHeight()
+  let rafId = 0
+  let lastObservedWidth = $container.clientWidth
+
+  const applyHeight = () => {
+    if (player.isDestroy || player.fullscreen || player.fullscreenWeb) return
+    const width = $container.clientWidth
+    const { videoWidth, videoHeight } = $video
+    if (width <= 0 || videoWidth <= 0 || videoHeight <= 0) return
+
+    const naturalHeight = (videoHeight * width) / videoWidth
+    if (!Number.isFinite(naturalHeight) || naturalHeight <= 0) return
+
+    const maxHeight = getMaxPlayerHeight()
+    const minHeight = Math.min(MIN_PLAYER_HEIGHT, maxHeight)
+    const height = Math.round(
+      Math.max(minHeight, Math.min(naturalHeight, maxHeight)),
+    )
+    const nextStyleHeight = `${height}px`
+    if ($container.style.height !== nextStyleHeight) {
+      $container.style.height = nextStyleHeight
+    }
+    player.emit("autoHeight", height)
+  }
+
+  const scheduleUpdate = () => {
+    if (player.isDestroy) return
+    if (typeof requestAnimationFrame !== "function") {
+      applyHeight()
+      return
+    }
+    if (rafId) cancelAnimationFrame(rafId)
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      applyHeight()
+    })
+  }
+
+  let resizeObserver: ResizeObserver | undefined
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver((entries) => {
+      const nextWidth = entries[0]?.contentRect?.width ?? $container.clientWidth
+      if (nextWidth <= 0) {
+        lastObservedWidth = 0
+        return
+      }
+      if (Math.abs(nextWidth - lastObservedWidth) >= 1) {
+        lastObservedWidth = nextWidth
+        scheduleUpdate()
+      }
+    })
+    resizeObserver.observe($container)
+  }
+
+  player.on("ready", scheduleUpdate)
+  player.on("resize", scheduleUpdate)
+  player.on("video:loadedmetadata", scheduleUpdate)
+  player.on("video:canplay", scheduleUpdate)
+  player.on("fullscreen", (state) => {
+    if (!state) scheduleUpdate()
   })
-  player.on("resize", () => {
-    player.autoHeight()
+  player.on("fullscreenWeb", (state) => {
+    if (!state) scheduleUpdate()
   })
+  player.proxy($video, "resize", scheduleUpdate)
+
   player.on("error", () => {
-    if ($video.style.height) return
-    $container.style.height = "60vh"
-    $video.style.height = "100%"
+    if ($video.videoWidth > 0 && $video.videoHeight > 0) return
+    $container.style.height = ""
+  })
+
+  player.on("destroy", () => {
+    if (rafId && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+    resizeObserver?.disconnect()
+    resizeObserver = undefined
   })
 }
 
@@ -204,7 +290,7 @@ export const VideoBox = (props: {
     <VStack w="$full" spacing="$2">
       {props.children}
       <Show when={videoName() !== "" || props.onEngineModeChange}>
-        <HStack spacing="$2" w="$full" flexWrap="wrap">
+        <HStack spacing="$2" w="$full" flexWrap="wrap" flexShrink={0}>
           <Show when={videoName() !== ""}>
             <SelectWrapper
               onChange={(name: string) => {
@@ -250,7 +336,13 @@ export const VideoBox = (props: {
           </Show>
         </HStack>
       </Show>
-      <Flex wrap="wrap" gap="$1" justifyContent="center" alignItems="center">
+      <Flex
+        wrap="wrap"
+        gap="$1"
+        justifyContent="center"
+        alignItems="center"
+        flexShrink={0}
+      >
         <For each={platformPlayers()}>
           {(item) => {
             return (

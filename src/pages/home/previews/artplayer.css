@@ -1,5 +1,12 @@
 /* Some custom styles for ArtPlayer */
 
+#video-player {
+  flex-shrink: 0;
+  min-height: 0;
+  height: 60vh;
+  height: 60dvh;
+}
+
 /* Hide previous and next buttons on small screens */
 @media (max-width: 440px) {
   .art-video-player .art-controls .art-control-previous-button,
