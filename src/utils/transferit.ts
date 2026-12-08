@@ -3,12 +3,15 @@ import { getPlatform } from "./compatibility"
 import { notify } from "./notify"
 import { r } from "./request"
 
-const GFS_CACHE_TTL_MS = 240_000
+// gfs tickets have no fixed lifetime (observed ~1 to ~9 minutes before new requests
+// get 403), so keep the local cache short and treat 403/404 as "re-mint and retry".
+const GFS_CACHE_TTL_MS = 75_000
 const GFS_CACHE_MAX_ENTRIES = 500
 
 interface CacheEntry {
   directUrl: string
   expiresAt: number
+  gen: number
 }
 
 interface MintRespData {
@@ -29,6 +32,10 @@ export class TransferItRateLimitError extends Error {
 
 const gfsUrlCache = new Map<string, CacheEntry>()
 const inFlightMints = new Map<string, Promise<string>>()
+const inFlightRefreshes = new Map<string, Promise<string>>()
+// Bumped on every force refresh, so a plain mint that started earlier cannot overwrite
+// a newer URL when it resolves later.
+const mintGens = new Map<string, number>()
 
 function cacheKey(offload: ClientOffload): string {
   return `${offload.path ?? ""}:${offload.filename}:${offload.size}`
@@ -38,7 +45,12 @@ function evictCache(key: string) {
   gfsUrlCache.delete(key)
 }
 
-function setCachedDirectUrl(key: string, directUrl: string) {
+function currentGen(key: string): number {
+  return mintGens.get(key) ?? 0
+}
+
+function setCachedDirectUrl(key: string, directUrl: string, gen: number) {
+  if (gen !== currentGen(key)) return
   const now = Date.now()
   if (gfsUrlCache.size >= GFS_CACHE_MAX_ENTRIES) {
     for (const [k, entry] of gfsUrlCache) {
@@ -56,6 +68,7 @@ function setCachedDirectUrl(key: string, directUrl: string) {
   gfsUrlCache.set(key, {
     directUrl,
     expiresAt: now + GFS_CACHE_TTL_MS,
+    gen,
   })
 }
 
@@ -106,50 +119,103 @@ export async function mintTransferItDirectUrl(
     throw new Error("Invalid Transfer.it offload metadata")
   }
 
-  const key = cacheKey(offload)
   if (forceRefresh) {
-    evictCache(key)
-  } else {
-    const cached = gfsUrlCache.get(key)
-    if (cached) {
-      if (Date.now() < cached.expiresAt) {
-        return cached.directUrl
-      }
-      evictCache(key)
-    }
+    return refreshTransferItDirectUrl(offload)
   }
 
-  let pending = forceRefresh ? undefined : inFlightMints.get(key)
+  const key = cacheKey(offload)
+  const cached = gfsUrlCache.get(key)
+  if (cached) {
+    if (Date.now() < cached.expiresAt) {
+      return cached.directUrl
+    }
+    evictCache(key)
+  }
+
+  const refreshing = inFlightRefreshes.get(key)
+  if (refreshing) return refreshing
+
+  let pending = inFlightMints.get(key)
   if (!pending) {
-    const req = requestServerMintUrl(offload, forceRefresh).then(
-      (directUrl) => {
-        setCachedDirectUrl(key, directUrl)
-        return directUrl
-      },
-    )
-    if (!forceRefresh) {
-      pending = req.finally(() => {
+    const gen = currentGen(key)
+    pending = requestServerMintUrl(offload, false)
+      .then((directUrl) => {
+        setCachedDirectUrl(key, directUrl, gen)
+        // A force refresh may have landed meanwhile; prefer its newer URL.
+        const latest = gfsUrlCache.get(key)
+        return latest && latest.gen !== gen ? latest.directUrl : directUrl
+      })
+      .finally(() => {
         inFlightMints.delete(key)
       })
-      inFlightMints.set(key, pending)
-    } else {
-      pending = req
-    }
+    inFlightMints.set(key, pending)
   }
-
   return pending
+}
+
+/**
+ * Get a fresh gfs URL after `staleUrl` was rejected (403/404). Concurrent callers that saw
+ * the same dead URL share one server round trip, and a caller whose URL was already
+ * replaced gets the replacement without another mint.
+ */
+export function refreshTransferItDirectUrl(
+  offload: ClientOffload,
+  staleUrl?: string,
+): Promise<string> {
+  if (!offload?.path) {
+    return Promise.reject(new Error("Invalid Transfer.it offload metadata"))
+  }
+  const key = cacheKey(offload)
+  const cached = gfsUrlCache.get(key)
+  if (
+    staleUrl &&
+    cached &&
+    cached.directUrl !== staleUrl &&
+    Date.now() < cached.expiresAt
+  ) {
+    return Promise.resolve(cached.directUrl)
+  }
+  const inFlight = inFlightRefreshes.get(key)
+  if (inFlight) return inFlight
+
+  const gen = currentGen(key) + 1
+  mintGens.set(key, gen)
+  evictCache(key)
+  const pending = requestServerMintUrl(offload, true)
+    .then((directUrl) => {
+      setCachedDirectUrl(key, directUrl, gen)
+      return directUrl
+    })
+    .finally(() => {
+      inFlightRefreshes.delete(key)
+    })
+  inFlightRefreshes.set(key, pending)
+  return pending
+}
+
+export function isTransferItTicketRejected(status: number): boolean {
+  return status === 403 || status === 404
 }
 
 export async function fetchTransferItWithRetry(
   offload: ClientOffload,
   init?: RequestInit,
+  maxRefreshes = 3,
 ): Promise<Response> {
-  const url = await mintTransferItDirectUrl(offload, false)
+  let url = await mintTransferItDirectUrl(offload, false)
   let resp = await fetch(url, init)
-  if (resp.status === 403 || resp.status === 404) {
-    evictTransferItCache(offload)
-    const freshUrl = await mintTransferItDirectUrl(offload, true)
-    resp = await fetch(freshUrl, init)
+  for (
+    let i = 0;
+    i < maxRefreshes && isTransferItTicketRejected(resp.status);
+    i++
+  ) {
+    try {
+      await resp.body?.cancel()
+    } catch {
+      // Ignore body cancel failures
+    }
+    url = await refreshTransferItDirectUrl(offload, url)
+    resp = await fetch(url, init)
   }
   return resp
 }

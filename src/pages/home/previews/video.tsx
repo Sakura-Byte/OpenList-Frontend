@@ -27,6 +27,7 @@ import {
   mintTransferItDirectUrl,
   mountCompatAVPlayer,
   notify,
+  refreshTransferItDirectUrl,
   pathDir,
   pathJoin,
   restoreMediaPositionAndPlay,
@@ -357,7 +358,10 @@ const Preview = () => {
       }
 
       try {
-        const freshUrl = await mintTransferItDirectUrl(state.offload, true)
+        const freshUrl = await refreshTransferItDirectUrl(
+          state.offload,
+          state.currentUrl || undefined,
+        )
         if (cleanedUp || activeTransferIt !== state || state.seq !== switchSeq)
           return
         state.recovering = false
@@ -543,6 +547,22 @@ const Preview = () => {
             if (cleanedUp || seq !== switchSeq) return
             activeMse = null
             void activateNativeTransferIt(state, savedTime, shouldResume)
+          },
+          onStreamFailure: (err) => {
+            if (cleanedUp || seq !== switchSeq) return
+            activeMse = null
+            // Direct gfs reads keep failing even after re-minting; the native player
+            // would hit the same tickets (and on Safari degrades to serial 64 KiB
+            // requests), so continue through the server proxy instead.
+            console.warn(
+              "Transfer.it multi-range stream failed, switching to proxy URL:",
+              err,
+            )
+            fallbackVideoToRaw(
+              state.fallbackUrl,
+              player.video.currentTime || savedTime,
+              !player.video.paused || player.playing || shouldResume,
+            )
           },
         })
       },

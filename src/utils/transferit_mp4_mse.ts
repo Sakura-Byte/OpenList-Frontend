@@ -13,15 +13,27 @@ const MAX_MOOV_PROBE_BYTES = 36 * 1024 * 1024 // 36 MiB
 const FEED_SLICE_BYTES = 2 * 1024 * 1024 // 2 MiB
 const AHEAD_BUFFER_HIGH_SEC = 35
 const AHEAD_BUFFER_LOW_SEC = 20
+// Cap the forward buffer by bytes too: a 70 Mbps file would otherwise queue ~300 MB,
+// past Safari's SourceBuffer quota.
+const AHEAD_BUFFER_MAX_BYTES = 120 * 1024 * 1024
+const AHEAD_BUFFER_MIN_SEC = 6
 const BACK_BUFFER_EVICT_TRIGGER_SEC = 45
 const BACK_BUFFER_KEEP_SEC = 30
+const PREFETCH_CONCURRENCY = 6
+// Consecutive failed reads (each already retried inside the prefetcher) before the
+// session gives up on direct gfs access; ~1.5 min with the backoff below.
+const MAX_CONSECUTIVE_READ_FAILURES = 8
+const QUOTA_WAIT_MAX_MS = 120_000
 
 export interface TransferItMp4MseOptions {
   video: HTMLMediaElement
   offload: ClientOffload
   initialTime?: number
   onUnsupportedCodec: (reason: string) => void
+  /** The file cannot be handled by the MP4 parser (structure or metadata). */
   onFallbackNative: (err: unknown) => void
+  /** Direct gfs reads keep failing; playback should move to the server proxy. */
+  onStreamFailure?: (err: unknown) => void
 }
 
 export interface TransferItMp4MseHandle {
@@ -87,6 +99,111 @@ function waitForUpdateEnd(sb: SourceBuffer): Promise<void> {
   })
 }
 
+function isAbortLike(err: unknown): boolean {
+  return (
+    err instanceof DOMException &&
+    (err.name === "AbortError" || err.name === "TimeoutError")
+  )
+}
+
+function readRetryDelayMs(failures: number): number {
+  return Math.min(15_000, 1000 * 2 ** Math.max(0, failures - 1))
+}
+
+interface BoxHeader {
+  type: string
+  start: number
+  headerSize: number
+  size: number
+}
+
+function readBoxHeader(
+  bytes: Uint8Array,
+  pos: number,
+  limit: number,
+): BoxHeader | null {
+  if (pos + 8 > limit) return null
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  let size = view.getUint32(pos)
+  let headerSize = 8
+  const type = String.fromCharCode(
+    bytes[pos + 4],
+    bytes[pos + 5],
+    bytes[pos + 6],
+    bytes[pos + 7],
+  )
+  if (size === 1) {
+    if (pos + 16 > limit) return null
+    size = view.getUint32(pos + 8) * 2 ** 32 + view.getUint32(pos + 12)
+    headerSize = 16
+  } else if (size === 0) {
+    size = limit - pos
+  }
+  if (size < headerSize) return null
+  return { type, start: pos, headerSize, size }
+}
+
+/**
+ * If a top-level moov box starts inside `bytes` but extends past its end, returns the
+ * moov end offset relative to the start of `bytes`; otherwise 0.
+ */
+function findIncompleteMoovEnd(bytes: Uint8Array): number {
+  let pos = 0
+  while (pos < bytes.byteLength) {
+    const box = readBoxHeader(bytes, pos, bytes.byteLength)
+    if (!box || !/^[\x20-\x7e]{4}$/.test(box.type)) return 0
+    const end = pos + box.size
+    if (end > bytes.byteLength) {
+      return box.type === "moov" ? end : 0
+    }
+    pos = end
+  }
+  return 0
+}
+
+/**
+ * Renames moov/udta and moov/trak/udta boxes to `free` in place. User data is not
+ * needed for MSE, and MP4Box 2.x rejects some vendor atoms in it (for example Adobe's
+ * ©TIM/©TSC/©TSZ timecode atoms) by abandoning the whole moov.
+ */
+function neutralizeMoovUserData(bytes: Uint8Array): void {
+  const free = [0x66, 0x72, 0x65, 0x65] // "free"
+  const patchChildren = (from: number, to: number, depth: number) => {
+    let pos = from
+    while (pos < to) {
+      const box = readBoxHeader(bytes, pos, to)
+      if (!box || pos + box.size > to) return
+      if (box.type === "udta") {
+        bytes.set(free, pos + 4)
+      } else if (box.type === "trak" && depth === 0) {
+        patchChildren(pos + box.headerSize, pos + box.size, depth + 1)
+      }
+      pos += box.size
+    }
+  }
+  let pos = 0
+  while (pos < bytes.byteLength) {
+    const box = readBoxHeader(bytes, pos, bytes.byteLength)
+    if (!box || !/^[\x20-\x7e]{4}$/.test(box.type)) return
+    const end = pos + box.size
+    if (end > bytes.byteLength) return
+    if (box.type === "moov") {
+      patchChildren(pos + box.headerSize, end, 0)
+    }
+    pos = end
+  }
+}
+
+function concatBytes(parts: Uint8Array[], total: number): Uint8Array {
+  const out = new Uint8Array(total)
+  let off = 0
+  for (const part of parts) {
+    out.set(part, off)
+    off += part.byteLength
+  }
+  return out
+}
+
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength)
   copy.set(bytes)
@@ -103,6 +220,8 @@ export function startTransferItMp4Mse(
   let feedOffset = 0
   let EOFReached = false
   let lastEvictTime = 0
+  let aheadHighSec = AHEAD_BUFFER_HIGH_SEC
+  let aheadLowSec = AHEAD_BUFFER_LOW_SEC
   let objectUrl = ""
   let mp4boxfile: ISOFile<TrackPipeline> | null = null
   let prefetcher: TransferItMultiRangePrefetcher | null = null
@@ -164,11 +283,21 @@ export function startTransferItMp4Mse(
       await waitForUpdateEnd(sb)
     }
 
-    try {
-      await doAppend()
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "QuotaExceededError") {
-        const removeEnd = Math.max(0, video.currentTime - 10)
+    const startedAt = Date.now()
+    for (;;) {
+      try {
+        await doAppend()
+        return
+      } catch (err) {
+        if (!(
+          err instanceof DOMException && err.name === "QuotaExceededError"
+        )) {
+          throw err
+        }
+        if (Date.now() - startedAt > QUOTA_WAIT_MAX_MS) throw err
+        // Free played data, then wait for playback to move before retrying, instead of
+        // dropping the segment (which leaves a permanent gap).
+        const removeEnd = Math.max(0, video.currentTime - 5)
         if (removeEnd > 0 && sb.buffered.length > 0) {
           await waitForUpdateEnd(sb)
           if (destroyed || !mediaSource || mediaSource.readyState !== "open") {
@@ -176,11 +305,17 @@ export function startTransferItMp4Mse(
           }
           sb.remove(0, removeEnd)
           await waitForUpdateEnd(sb)
-          await doAppend()
+        }
+        aheadHighSec = Math.max(
+          AHEAD_BUFFER_MIN_SEC,
+          Math.min(aheadHighSec, getBufferedAheadSec(video) * 0.8),
+        )
+        aheadLowSec = Math.max(AHEAD_BUFFER_MIN_SEC / 2, aheadHighSec * 0.6)
+        await new Promise((r) => setTimeout(r, 1000))
+        if (destroyed || !mediaSource || mediaSource.readyState !== "open") {
           return
         }
       }
-      throw err
     }
   }
 
@@ -203,7 +338,7 @@ export function startTransferItMp4Mse(
 
   const onTimeUpdate = () => {
     if (!moovReady || destroyed) return
-    if (getBufferedAheadSec(video) < AHEAD_BUFFER_LOW_SEC) {
+    if (getBufferedAheadSec(video) < aheadLowSec) {
       wakePump()
     }
   }
@@ -276,13 +411,66 @@ export function startTransferItMp4Mse(
     options.onFallbackNative(err)
   }
 
+  const failStream = (err: unknown) => {
+    if (destroyed) return
+    cleanup()
+    if (options.onStreamFailure) {
+      options.onStreamFailure(err)
+    } else {
+      options.onFallbackNative(err)
+    }
+  }
+
+  // Reads through the prefetcher, retrying with backoff on failures. Returns null when
+  // the read was aborted (seek/destroy) and the caller should re-check its state.
+  let consecutiveReadFailures = 0
+  const readWithRetry = async (
+    offset: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array | null> => {
+    for (;;) {
+      if (destroyed || signal.aborted || !prefetcher) return null
+      try {
+        const bytes = await prefetcher.readBytes(
+          offset,
+          FEED_SLICE_BYTES,
+          signal,
+        )
+        consecutiveReadFailures = 0
+        return bytes
+      } catch (err) {
+        if (destroyed || signal.aborted || isAbortLike(err)) return null
+        consecutiveReadFailures++
+        console.warn(
+          `Transfer.it read at ${offset} failed (${consecutiveReadFailures}/${MAX_CONSECUTIVE_READ_FAILURES}):`,
+          err,
+        )
+        if (consecutiveReadFailures >= MAX_CONSECUTIVE_READ_FAILURES) {
+          throw err
+        }
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(
+            done,
+            readRetryDelayMs(consecutiveReadFailures),
+          )
+          function done() {
+            clearTimeout(timer)
+            signal.removeEventListener("abort", done)
+            resolve()
+          }
+          signal.addEventListener("abort", done, { once: true })
+        })
+      }
+    }
+  }
+
   const run = async () => {
     const { createFile, MP4BoxBuffer } = await import("mp4box")
     if (destroyed) return
 
     prefetcher = new TransferItMultiRangePrefetcher(offload, {
       chunkSize: FEED_SLICE_BYTES,
-      concurrency: 4,
+      concurrency: PREFETCH_CONCURRENCY,
       aheadChunks: 12,
     })
 
@@ -366,7 +554,22 @@ export function startTransferItMp4Mse(
         Number.isFinite(info.timescale) &&
         info.timescale > 0
       ) {
-        mediaSource.duration = info.duration / info.timescale
+        const durationSec = info.duration / info.timescale
+        mediaSource.duration = durationSec
+        if (durationSec > 0 && offload.size > 0) {
+          const bytesPerSec = offload.size / durationSec
+          aheadHighSec = Math.max(
+            AHEAD_BUFFER_MIN_SEC,
+            Math.min(
+              AHEAD_BUFFER_HIGH_SEC,
+              AHEAD_BUFFER_MAX_BYTES / bytesPerSec,
+            ),
+          )
+          aheadLowSec = Math.max(
+            AHEAD_BUFFER_MIN_SEC / 2,
+            Math.min(AHEAD_BUFFER_LOW_SEC, aheadHighSec * 0.6),
+          )
+        }
       }
 
       for (const track of selectedTracks) {
@@ -433,13 +636,40 @@ export function startTransferItMp4Mse(
         return
       }
 
-      const bytes = await prefetcher.readBytes(
-        probeOffset,
-        FEED_SLICE_BYTES,
-        sessionAbort.signal,
-      )
-      if (destroyed) return
+      let bytes: Uint8Array | null
+      try {
+        bytes = await readWithRetry(probeOffset, sessionAbort.signal)
+      } catch (err) {
+        failStream(err)
+        return
+      }
+      if (destroyed || !bytes) return
       if (bytes.byteLength === 0) break
+
+      // Make sure a moov that starts in this slice is complete, then hide its udta
+      // boxes from MP4Box (see neutralizeMoovUserData).
+      const moovEnd = findIncompleteMoovEnd(bytes)
+      if (moovEnd > 0 && moovEnd <= MAX_MOOV_PROBE_BYTES) {
+        const parts: Uint8Array[] = [bytes]
+        let have = bytes.byteLength
+        while (have < moovEnd) {
+          let more: Uint8Array | null
+          try {
+            more = await readWithRetry(probeOffset + have, sessionAbort.signal)
+          } catch (err) {
+            failStream(err)
+            return
+          }
+          if (destroyed || !more) return
+          if (more.byteLength === 0) break
+          parts.push(more)
+          have += more.byteLength
+        }
+        bytes = concatBytes(parts, have)
+      } else {
+        bytes = bytes.slice()
+      }
+      neutralizeMoovUserData(bytes)
 
       probedBytes += bytes.byteLength
       const mp4buf = MP4BoxBuffer.fromArrayBuffer(
@@ -495,7 +725,7 @@ export function startTransferItMp4Mse(
         }
       }
 
-      if (EOFReached || getBufferedAheadSec(video) >= AHEAD_BUFFER_HIGH_SEC) {
+      if (EOFReached || getBufferedAheadSec(video) >= aheadHighSec) {
         await waitForWake(sessionAbort.signal)
         continue
       }
@@ -509,21 +739,18 @@ export function startTransferItMp4Mse(
 
       const myGen = seekGen
       const readOffset = feedOffset
-      let bytes: Uint8Array
+      let bytes: Uint8Array | null
       try {
-        bytes = await prefetcher.readBytes(
-          readOffset,
-          FEED_SLICE_BYTES,
-          seekAbort.signal,
-        )
+        bytes = await readWithRetry(readOffset, seekAbort.signal)
       } catch (err) {
         if (destroyed) return
         if (myGen !== seekGen) continue
-        throw err
+        failStream(err)
+        return
       }
 
       if (destroyed) return
-      if (myGen !== seekGen) continue
+      if (myGen !== seekGen || !bytes) continue
       if (bytes.byteLength === 0) {
         EOFReached = true
         file.flush()

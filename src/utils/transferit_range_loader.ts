@@ -1,14 +1,88 @@
 import type { ClientOffload } from "~/types"
-import { isTransferItOffload } from "./transferit"
-import { evictTransferItCache, mintTransferItDirectUrl } from "./transferit"
+import {
+  isTransferItOffload,
+  isTransferItTicketRejected,
+  mintTransferItDirectUrl,
+  refreshTransferItDirectUrl,
+  TransferItRateLimitError,
+} from "./transferit"
 
 export const TRANSFERIT_MULTITHREAD_STORAGE_KEY = "video_transferit_multithread"
 
 const DEFAULT_CHUNK_SIZE = 2 * 1024 * 1024 // 2 MiB
-const DEFAULT_CONCURRENCY = 4
+const DEFAULT_CONCURRENCY = 6
 const DEFAULT_AHEAD_CHUNKS = 12 // 24 MiB sliding ahead window
 const DEFAULT_BEHIND_KEEP_CHUNKS = 2
-const CHUNK_FETCH_TIMEOUT_MS = 25_000
+// A request that delivers no bytes for this long (including time to first byte) is
+// abandoned and re-issued on a new connection: gfs connections sometimes stall for
+// tens of seconds while fresh ones complete in a few.
+const CHUNK_STALL_TIMEOUT_MS = 10_000
+// Hard cap per request; slow but steadily progressing transfers are left alone.
+const CHUNK_FETCH_TIMEOUT_MS = 90_000
+// Network errors, stalls and 5xx count against this; 403/404 (dead gfs ticket) do not.
+const CHUNK_MAX_FAILURES = 4
+// gfs tickets expire unpredictably; MEGA's own clients re-mint on every 403 without
+// limit. Bound it per chunk so a broken server cannot loop forever.
+const CHUNK_MAX_TICKET_REFRESHES = 8
+
+class TransferItQuotaError extends Error {
+  constructor() {
+    super("Transfer.it bandwidth quota exceeded (HTTP 509)")
+    this.name = "TransferItQuotaError"
+  }
+}
+
+async function readBodyWithStallGuard(
+  resp: Response,
+  expectedLen: number,
+  signal: AbortSignal,
+  onStall: () => void,
+): Promise<Uint8Array> {
+  const body = resp.body
+  if (!body) {
+    return new Uint8Array(await resp.arrayBuffer())
+  }
+  const reader = body.getReader()
+  const out = new Uint8Array(expectedLen)
+  let filled = 0
+  const extra: Uint8Array[] = []
+  let timer = 0
+  const arm = () => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(onStall, CHUNK_STALL_TIMEOUT_MS)
+  }
+  const onAbort = () => {
+    reader.cancel().catch(() => {})
+  }
+  signal.addEventListener("abort", onAbort, { once: true })
+  arm()
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value || value.byteLength === 0) continue
+      arm()
+      const room = expectedLen - filled
+      if (value.byteLength <= room) {
+        out.set(value, filled)
+        filled += value.byteLength
+      } else {
+        if (room > 0) {
+          out.set(value.subarray(0, room), filled)
+          filled += room
+        }
+        extra.push(value)
+      }
+    }
+  } finally {
+    window.clearTimeout(timer)
+    signal.removeEventListener("abort", onAbort)
+  }
+  if (signal.aborted) {
+    throw makeAbortError(signal.reason)
+  }
+  return filled === expectedLen ? out : out.subarray(0, filled)
+}
 
 export interface TransferItRangeLoaderOptions {
   chunkSize?: number
@@ -245,54 +319,82 @@ export class TransferItMultiRangePrefetcher {
     const start = chunkIdx * this.chunkSize
     const end = Math.min(this.totalSize - 1, start + this.chunkSize - 1)
     const expectedLen = end - start + 1
-    let forceFresh = false
+    let failures = 0
+    let refreshes = 0
+    let staleUrl: string | undefined
 
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const abortEntry = () => {
+      this.pending.delete(chunkIdx)
+      entry.reject(makeAbortError(entry.controller.signal.reason))
+    }
+
+    for (;;) {
       if (this.destroyed || entry.controller.signal.aborted) {
-        this.pending.delete(chunkIdx)
-        entry.reject(makeAbortError(entry.controller.signal.reason))
+        abortEntry()
         return
       }
 
-      const { signal, cleanup } = composeTimeoutSignal(
+      const { signal: timeoutSignal, cleanup } = composeTimeoutSignal(
         entry.controller.signal,
         CHUNK_FETCH_TIMEOUT_MS,
       )
-
-      try {
-        const directUrl = await mintTransferItDirectUrl(
-          this.offload,
-          forceFresh,
+      const stallController = new AbortController()
+      const onTimeoutAbort = () => stallController.abort(timeoutSignal.reason)
+      timeoutSignal.addEventListener("abort", onTimeoutAbort, { once: true })
+      const signal = stallController.signal
+      let stalled = false
+      const onStall = () => {
+        stalled = true
+        stallController.abort(
+          new DOMException("Chunk request stalled", "TimeoutError"),
         )
+      }
+      // Guard time-to-first-byte as well as gaps between body reads.
+      let ttfbTimer = window.setTimeout(onStall, CHUNK_STALL_TIMEOUT_MS)
+      const done = () => {
+        window.clearTimeout(ttfbTimer)
+        timeoutSignal.removeEventListener("abort", onTimeoutAbort)
+        cleanup()
+      }
+
+      let ticketRejected = false
+      try {
+        const directUrl = staleUrl
+          ? await refreshTransferItDirectUrl(this.offload, staleUrl)
+          : await mintTransferItDirectUrl(this.offload, false)
         if (this.destroyed || entry.controller.signal.aborted) {
-          cleanup()
-          this.pending.delete(chunkIdx)
-          entry.reject(makeAbortError(entry.controller.signal.reason))
+          done()
+          abortEntry()
           return
         }
+        window.clearTimeout(ttfbTimer)
+        ttfbTimer = window.setTimeout(onStall, CHUNK_STALL_TIMEOUT_MS)
 
-        let resp = await fetch(directUrl, {
+        const resp = await fetch(directUrl, {
           headers: { Range: `bytes=${start}-${end}` },
           signal,
         })
+        window.clearTimeout(ttfbTimer)
 
-        if (resp.status === 403 || resp.status === 404) {
+        if (isTransferItTicketRejected(resp.status)) {
           try {
             await resp.body?.cancel()
           } catch {
             // Ignore body cancel failures
           }
-          evictTransferItCache(this.offload)
-          if (!forceFresh) {
-            forceFresh = true
-            const freshUrl = await mintTransferItDirectUrl(this.offload, true)
-            resp = await fetch(freshUrl, {
-              headers: { Range: `bytes=${start}-${end}` },
-              signal,
-            })
-          }
+          ticketRejected = true
+          staleUrl = directUrl
+          throw new Error(`gfs ticket rejected with HTTP ${resp.status}`)
         }
-
+        staleUrl = undefined
+        if (resp.status === 509) {
+          try {
+            await resp.body?.cancel()
+          } catch {
+            // Ignore body cancel failures
+          }
+          throw new TransferItQuotaError()
+        }
         if (
           resp.status !== 206 &&
           !(
@@ -311,15 +413,21 @@ export class TransferItMultiRangePrefetcher {
           )
         }
 
-        const raw = new Uint8Array(await resp.arrayBuffer())
-        cleanup()
-
-        const data =
-          raw.byteLength > expectedLen ? raw.subarray(0, expectedLen) : raw
+        const data = await readBodyWithStallGuard(
+          resp,
+          expectedLen,
+          signal,
+          onStall,
+        )
+        done()
         if (this.destroyed || entry.controller.signal.aborted) {
-          this.pending.delete(chunkIdx)
-          entry.reject(makeAbortError(entry.controller.signal.reason))
+          abortEntry()
           return
+        }
+        if (data.byteLength < expectedLen) {
+          throw new Error(
+            `Short read for byte range ${start}-${end}: ${data.byteLength}/${expectedLen}`,
+          )
         }
 
         this.chunks.set(chunkIdx, data)
@@ -328,34 +436,56 @@ export class TransferItMultiRangePrefetcher {
         this.evictFarChunks(this.cursorChunk)
         return
       } catch (err) {
-        cleanup()
+        done()
         if (this.destroyed || entry.controller.signal.aborted) {
-          this.pending.delete(chunkIdx)
-          entry.reject(makeAbortError(entry.controller.signal.reason))
+          abortEntry()
           return
         }
-        if (
-          err instanceof DOMException &&
-          (err.name === "TimeoutError" || err.name === "AbortError")
-        ) {
-          // Retry transient timeouts on the remaining attempts
-        }
-        if (attempt >= 2) {
+        if (err instanceof TransferItQuotaError) {
           this.pending.delete(chunkIdx)
-          entry.reject(
-            new Error(`Transfer.it chunk ${chunkIdx} failed`, { cause: err }),
-          )
+          entry.reject(err)
           return
         }
-        try {
-          await sleepWithSignal(
-            attempt === 0 ? 250 : 600,
-            entry.controller.signal,
-          )
-        } catch (sleepErr) {
-          this.pending.delete(chunkIdx)
-          entry.reject(makeAbortError(sleepErr))
-          return
+
+        let delayMs: number
+        if (ticketRejected) {
+          refreshes++
+          if (refreshes > CHUNK_MAX_TICKET_REFRESHES) {
+            this.pending.delete(chunkIdx)
+            entry.reject(
+              new Error(
+                `Transfer.it chunk ${chunkIdx}: gfs kept rejecting fresh tickets`,
+                { cause: err },
+              ),
+            )
+            return
+          }
+          // First refresh is immediate; back off if fresh tickets keep failing.
+          delayMs = refreshes <= 1 ? 0 : Math.min(4000, 250 * 2 ** refreshes)
+        } else {
+          failures++
+          if (failures >= CHUNK_MAX_FAILURES) {
+            this.pending.delete(chunkIdx)
+            entry.reject(
+              new Error(`Transfer.it chunk ${chunkIdx} failed`, { cause: err }),
+            )
+            return
+          }
+          if (err instanceof TransferItRateLimitError) {
+            delayMs = 1500 * failures
+          } else {
+            // A stalled connection is retried right away on a new one.
+            delayMs = stalled ? 0 : 300 * failures
+          }
+        }
+        if (delayMs > 0) {
+          try {
+            await sleepWithSignal(delayMs, entry.controller.signal)
+          } catch (sleepErr) {
+            this.pending.delete(chunkIdx)
+            entry.reject(makeAbortError(sleepErr))
+            return
+          }
         }
       }
     }
