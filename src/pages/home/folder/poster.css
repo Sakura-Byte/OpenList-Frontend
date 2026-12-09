@@ -31,6 +31,8 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+  scroll-margin-top: 64px;
+  scroll-margin-bottom: 64px;
 }
 
 .ol-poster__cover,

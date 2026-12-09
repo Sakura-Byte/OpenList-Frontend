@@ -1167,8 +1167,8 @@ a.ol-adslot__item:hover {
   cursor: pointer;
   border-bottom: 1px solid var(--ol-row-line);
   transition: background-color 0.1s ease;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 46px;
+  scroll-margin-top: 64px;
+  scroll-margin-bottom: 64px;
 }
 .ol-row:last-child {
   border-bottom: 0;
@@ -1341,6 +1341,8 @@ a.ol-adslot__item:hover {
   cursor: pointer;
   text-align: center;
   transition: background-color 0.1s ease;
+  scroll-margin-top: 64px;
+  scroll-margin-bottom: 64px;
 }
 @media (hover: hover) and (pointer: fine) {
   .ol-tile:hover {
@@ -1439,8 +1441,6 @@ a.ol-adslot__item:hover {
 
 .ol-readme {
   padding: 24px 28px 28px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 240px;
 }
 .ol-readme .ol-modern-md-card {
   border: 0;

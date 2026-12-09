@@ -409,14 +409,11 @@
 
 .ol-virtual-row {
   position: absolute;
-  top: 0;
   left: 0;
   width: 100%;
 }
 
 .ol-virtual-row > .ol-row {
-  content-visibility: visible;
-  contain-intrinsic-size: none;
   border-bottom: 1px solid var(--ol-row-line);
 }
 

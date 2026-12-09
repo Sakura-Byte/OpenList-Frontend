@@ -33,7 +33,7 @@ export interface SortState {
 }
 
 const SORT_KEY_PREFIX = "dir_sort_"
-const VIRTUALIZE_THRESHOLD = 100
+const VIRTUALIZE_THRESHOLD = 1000
 const VIRTUAL_OVERSCAN = 12
 
 export function saveSortState(dir: string, state: SortState) {
@@ -190,8 +190,8 @@ const VirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
   })
 
   const estimateRowHeight = () => {
-    if (typeof window !== "undefined" && window.innerWidth <= 640) {
-      return 48
+    if (typeof window !== "undefined" && window.innerWidth <= 720) {
+      return 52
     }
     return 46
   }
@@ -233,7 +233,7 @@ const VirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
                     queueMicrotask(() => virtualizer.measureElement(el))
                   }
                   style={{
-                    transform: `translateY(${vItem.start - scrollMargin()}px)`,
+                    top: `${vItem.start - scrollMargin()}px`,
                   }}
                 >
                   <ListItem obj={row().obj} index={row().index} />
