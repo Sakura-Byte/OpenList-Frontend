@@ -15,8 +15,16 @@ import { useParseText, useRouter, useT } from "~/hooks"
 import { useScrollListener } from "~/pages/home/toolbar/BackTop"
 import { getSettingBool, me } from "~/store"
 import { api, pathDir, pathJoin, pathResolve } from "~/utils"
+import {
+  CryptoAddressModal,
+  type CryptoVerifyTarget,
+} from "./CryptoAddressModal"
 import { EncodingSelect } from "./EncodingSelect"
 import "./markdown.css"
+import {
+  type CryptoAddressInfo,
+  secureCopyCryptoAddress,
+} from "~/utils/crypto_address"
 
 export interface TocHeading {
   level: number
@@ -29,12 +37,15 @@ export type AlertKind = "note" | "tip" | "important" | "warning" | "caution"
 export interface EnhanceLabels {
   alerts: Record<AlertKind, string>
   copyCode: string
+  cryptoCopy: string
+  cryptoVerify: string
 }
 
 export interface CachedMdResult {
   html: string
   toc: TocHeading[]
   hasMermaid: boolean
+  cryptoAddresses: Record<string, CryptoAddressInfo>
 }
 
 const [isTocVisible, setVisible] = createSignal(false)
@@ -230,11 +241,15 @@ export function Markdown(props: {
   const [encoding, setEncoding] = createSignal<string>("utf-8")
   const [markdownHTML, setMarkdownHTML] = createSignal<string>("")
   const [tocItems, setTocItems] = createSignal<TocHeading[]>([])
+  const [verifyTarget, setVerifyTarget] =
+    createSignal<CryptoVerifyTarget | null>(null)
   const mermaidTheme = useColorModeValue("default", "dark")
   const { isString, text } = useParseText(props.children)
   const { pathname } = useRouter()
   const location = useLocation()
   const timers = new Set<number>()
+  const btnTimers = new WeakMap<HTMLButtonElement, number>()
+  let cryptoMap: Record<string, CryptoAddressInfo> = {}
   let markdownRef: HTMLDivElement | undefined
 
   const scrollToHashTarget = (rawHash?: string) => {
@@ -316,6 +331,7 @@ export function Markdown(props: {
     on([md, isDark, mermaidTheme], async () => {
       const content = md()
       if (!content) {
+        cryptoMap = {}
         setMarkdownHTML("")
         setTocItems([])
         return
@@ -329,14 +345,18 @@ export function Markdown(props: {
           caution: t("home.markdown.alert_caution"),
         },
         copyCode: t("home.markdown.copy_code"),
+        cryptoCopy: t("home.crypto.copy"),
+        cryptoVerify: t("home.crypto.verify_qr"),
       }
       const engine = await loadMarkdownEngine()
-      const { html, toc, hasMermaid } = await engine.renderMarkdownCore(
-        content,
-        Boolean(props.sanitize || getSettingBool("filter_readme_scripts")),
-        isDark(),
-        labels,
-      )
+      const { html, toc, hasMermaid, cryptoAddresses } =
+        await engine.renderMarkdownCore(
+          content,
+          Boolean(props.sanitize || getSettingBool("filter_readme_scripts")),
+          isDark(),
+          labels,
+        )
+      cryptoMap = cryptoAddresses
       setMarkdownHTML(html)
       setTocItems(toc)
 
@@ -360,6 +380,75 @@ export function Markdown(props: {
 
   const handleContainerClick = async (e: MouseEvent) => {
     const target = e.target as HTMLElement | null
+
+    const verifyBtn = target?.closest<HTMLButtonElement>("[data-crypto-verify]")
+    if (verifyBtn) {
+      const token = verifyBtn.dataset.cryptoVerify || ""
+      const info = cryptoMap[token]
+      if (info) setVerifyTarget({ info })
+      return
+    }
+
+    const cryptoCopyBtn =
+      target?.closest<HTMLButtonElement>("[data-crypto-copy]")
+    if (cryptoCopyBtn) {
+      const token = cryptoCopyBtn.dataset.cryptoCopy || ""
+      const info = cryptoMap[token]
+      if (!info) return
+
+      const chip = cryptoCopyBtn.closest(".ol-crypto-chip")
+      const domText =
+        chip?.querySelector("[data-crypto-addr]")?.textContent ?? undefined
+      const labelSpan = cryptoCopyBtn.querySelector("span")
+
+      const prevTimer = btnTimers.get(cryptoCopyBtn)
+      if (prevTimer) {
+        window.clearTimeout(prevTimer)
+        timers.delete(prevTimer)
+      }
+
+      const res = await secureCopyCryptoAddress(info.address, {
+        domText,
+        onDelayedTamper: (actual) => {
+          cryptoCopyBtn.dataset.state = "tampered"
+          if (labelSpan) labelSpan.textContent = t("home.crypto.tamper_short")
+          setVerifyTarget({
+            info,
+            tamperReason: "clipboard",
+            tamperedActual: actual,
+          })
+        },
+      })
+
+      if (res.domTampered || res.tampered) {
+        cryptoCopyBtn.dataset.state = "tampered"
+        if (labelSpan) labelSpan.textContent = t("home.crypto.tamper_short")
+        setVerifyTarget({
+          info,
+          tamperReason: res.domTampered ? "dom" : "clipboard",
+          tamperedActual: res.tamperedActual,
+        })
+        return
+      }
+
+      if (res.ok) {
+        cryptoCopyBtn.dataset.state = "copied"
+        if (labelSpan) {
+          labelSpan.textContent = t("home.crypto.copied_short", {
+            fp: info.fingerprint,
+          })
+        }
+        const timer = window.setTimeout(() => {
+          cryptoCopyBtn.dataset.state = "idle"
+          if (labelSpan) labelSpan.textContent = t("home.crypto.copy")
+          timers.delete(timer)
+        }, 4500)
+        btnTimers.set(cryptoCopyBtn, timer)
+        timers.add(timer)
+      }
+      return
+    }
+
     const copyBtn = target?.closest<HTMLButtonElement>("[data-copy-btn='true']")
     if (!copyBtn) return
 
@@ -387,6 +476,30 @@ export function Markdown(props: {
       timers.delete(timer)
     }, 1800)
     timers.add(timer)
+  }
+
+  const handleContainerCopy = (e: ClipboardEvent) => {
+    const sel = window.getSelection()
+    if (!sel || sel.isCollapsed || !sel.anchorNode || !sel.focusNode) return
+    const anchorEl =
+      sel.anchorNode instanceof Element
+        ? sel.anchorNode
+        : sel.anchorNode.parentElement
+    const focusEl =
+      sel.focusNode instanceof Element
+        ? sel.focusNode
+        : sel.focusNode.parentElement
+    const anchorAddr = anchorEl?.closest<HTMLElement>("[data-crypto-addr]")
+    const focusAddr = focusEl?.closest<HTMLElement>("[data-crypto-addr]")
+    if (!anchorAddr || anchorAddr !== focusAddr) return
+
+    const token =
+      anchorAddr.closest<HTMLElement>("[data-crypto-token]")?.dataset
+        .cryptoToken ?? ""
+    const info = cryptoMap[token]
+    if (!info || !e.clipboardData) return
+    e.clipboardData.setData("text/plain", info.address)
+    e.preventDefault()
   }
 
   const jumpToHeading = (id: string) => {
@@ -428,6 +541,7 @@ export function Markdown(props: {
       <div
         class={clsx("ol-modern-md markdown-body", props.class)}
         onClick={handleContainerClick}
+        onCopy={handleContainerCopy}
         innerHTML={markdownHTML()}
       />
       <Show when={!isString}>
@@ -437,6 +551,10 @@ export function Markdown(props: {
           referenceText={props.children}
         />
       </Show>
+      <CryptoAddressModal
+        target={verifyTarget()}
+        onClose={() => setVerifyTarget(null)}
+      />
     </Box>
   )
 }

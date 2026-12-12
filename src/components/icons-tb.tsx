@@ -53,11 +53,13 @@ import {
   TbPlayerPlay,
   TbPlayerSkipBack,
   TbPlayerSkipForward,
+  TbQrcode,
   TbRefresh,
   TbReplace,
   TbSearch,
   TbSettings,
   TbShare,
+  TbShieldCheck,
   TbSpeakerphone,
   TbSun,
   TbTrash,
@@ -138,6 +140,8 @@ export const IPlay = make(TbPlayerPlay)
 export const IPause = make(TbPlayerPause)
 export const ISkipBack = make(TbPlayerSkipBack)
 export const ISkipForward = make(TbPlayerSkipForward)
+export const IQrcode = make(TbQrcode)
+export const IShieldCheck = make(TbShieldCheck)
 
 // ---------------------------------------------------------------------------
 // File types

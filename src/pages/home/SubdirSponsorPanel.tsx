@@ -1,7 +1,18 @@
 import { For, JSX, Show, createMemo, createSignal } from "solid-js"
 import { LinkWithBase } from "~/components"
+import {
+  CryptoAddressVerifyView,
+  type CryptoVerifyTarget,
+} from "~/components/CryptoAddressModal"
 import { ModernDialog } from "~/components/NoticeModal"
-import { ICheck, IClose, ICopy, IExternal, IEye } from "~/components/icons-tb"
+import {
+  ICheck,
+  IClose,
+  ICopy,
+  IExternal,
+  IEye,
+  IQrcode,
+} from "~/components/icons-tb"
 import { useRouter, useT } from "~/hooks"
 import {
   State,
@@ -11,6 +22,11 @@ import {
   objStore,
 } from "~/store"
 import { Promotion } from "~/types"
+import {
+  type CryptoAddressInfo,
+  detectCryptoAddress,
+  secureCopyCryptoAddress,
+} from "~/utils/crypto_address"
 
 const INLINE_TOKEN_RE =
   /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|(https?:\/\/[^\s<>]+)|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g
@@ -24,13 +40,20 @@ function trimTrailingPunct(rawUrl: string): {
   return { url: m[1], trailing: m[2] }
 }
 
-function renderInlineSegments(
-  text: string,
-  onCopy: (val: string) => void,
-  copiedVal: () => string | null,
-  copyLabel: string,
-  copiedLabel: string,
-): JSX.Element[] {
+interface RichLineCtx {
+  onCopySnippet: (val: string) => void
+  copiedVal: () => string | null
+  onCopyCrypto: (info: CryptoAddressInfo, domText?: string | null) => void
+  onVerifyCrypto: (target: CryptoVerifyTarget) => void
+  copiedCrypto: () => string | null
+  copyLabel: string
+  copiedLabel: string
+  cryptoCopyLabel: string
+  cryptoCopiedShort: (fp: string) => string
+  cryptoVerifyLabel: string
+}
+
+function renderInlineSegments(text: string, ctx: RichLineCtx): JSX.Element[] {
   const out: JSX.Element[] = []
   if (!text) return out
 
@@ -55,22 +78,72 @@ function renderInlineSegments(
       )
     } else if (match[3]) {
       const snippet = match[3]
-      const isCopied = () => copiedVal() === snippet
-      out.push(
-        <button
-          type="button"
-          class="ol-pw ol-sponsor-copy"
-          data-copied={isCopied()}
-          title={copyLabel}
-          onClick={() => onCopy(snippet)}
-        >
-          <span>{snippet}</span>
-          {isCopied() ? <ICheck size={13} /> : <ICopy size={13} />}
-          <Show when={isCopied()}>
-            <span class="ol-sponsor-copy__tag">{copiedLabel}</span>
-          </Show>
-        </button>,
-      )
+      const cryptoInfo = detectCryptoAddress(snippet)
+      if (cryptoInfo) {
+        const isCryptoCopied = () => ctx.copiedCrypto() === cryptoInfo.address
+        let codeRef: HTMLElement | undefined
+        out.push(
+          <span
+            class="ol-crypto-chip ol-crypto-chip--block"
+            data-crypto-network={cryptoInfo.network}
+          >
+            <span class="ol-crypto-badge" data-network={cryptoInfo.network}>
+              {cryptoInfo.network}
+            </span>
+            <code
+              ref={(el) => (codeRef = el)}
+              class="ol-crypto-chip__addr"
+              onCopy={(e) => {
+                if (!e.clipboardData) return
+                e.clipboardData.setData("text/plain", cryptoInfo.address)
+                e.preventDefault()
+              }}
+            >
+              <span class="ol-crypto-addr__hl">{cryptoInfo.head}</span>
+              <span class="ol-crypto-addr__mid">{cryptoInfo.mid}</span>
+              <span class="ol-crypto-addr__hl">{cryptoInfo.tail}</span>
+            </code>
+            <button
+              type="button"
+              class="ol-crypto-chip__btn ol-crypto-chip__btn--copy"
+              data-state={isCryptoCopied() ? "copied" : "idle"}
+              onClick={() => ctx.onCopyCrypto(cryptoInfo, codeRef?.textContent)}
+            >
+              {isCryptoCopied() ? <ICheck size={13} /> : <ICopy size={13} />}
+              <span>
+                {isCryptoCopied()
+                  ? ctx.cryptoCopiedShort(cryptoInfo.fingerprint)
+                  : ctx.cryptoCopyLabel}
+              </span>
+            </button>
+            <button
+              type="button"
+              class="ol-crypto-chip__btn ol-crypto-chip__btn--verify"
+              onClick={() => ctx.onVerifyCrypto({ info: cryptoInfo })}
+            >
+              <IQrcode size={13} />
+              <span>{ctx.cryptoVerifyLabel}</span>
+            </button>
+          </span>,
+        )
+      } else {
+        const isCopied = () => ctx.copiedVal() === snippet
+        out.push(
+          <button
+            type="button"
+            class="ol-pw ol-sponsor-copy"
+            data-copied={isCopied()}
+            title={ctx.copyLabel}
+            onClick={() => ctx.onCopySnippet(snippet)}
+          >
+            <span>{snippet}</span>
+            {isCopied() ? <ICheck size={13} /> : <ICopy size={13} />}
+            <Show when={isCopied()}>
+              <span class="ol-sponsor-copy__tag">{ctx.copiedLabel}</span>
+            </Show>
+          </button>,
+        )
+      }
     } else if (match[4]) {
       const { url, trailing } = trimTrailingPunct(match[4])
       out.push(
@@ -101,13 +174,7 @@ function renderInlineSegments(
   return out
 }
 
-function renderRichLine(
-  line: string,
-  onCopy: (val: string) => void,
-  copiedVal: () => string | null,
-  copyLabel: string,
-  copiedLabel: string,
-): JSX.Element[] {
+function renderRichLine(line: string, ctx: RichLineCtx): JSX.Element[] {
   const sepMatch = line.match(/^([^：:]{2,24})([：:])(.*)$/)
   if (
     sepMatch &&
@@ -116,13 +183,9 @@ function renderRichLine(
     !sepMatch[1].includes("[")
   ) {
     const [, lead, sep, rest] = sepMatch
-    return [
-      <strong>{lead}</strong>,
-      sep,
-      ...renderInlineSegments(rest, onCopy, copiedVal, copyLabel, copiedLabel),
-    ]
+    return [<strong>{lead}</strong>, sep, ...renderInlineSegments(rest, ctx)]
   }
-  return renderInlineSegments(line, onCopy, copiedVal, copyLabel, copiedLabel)
+  return renderInlineSegments(line, ctx)
 }
 
 export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
@@ -130,7 +193,10 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
   const { pathname, isShare } = useRouter()
 
   const [activeCard, setActiveCard] = createSignal<Promotion | null>(null)
+  const [verifyCrypto, setVerifyCrypto] =
+    createSignal<CryptoVerifyTarget | null>(null)
   const [copiedVal, setCopiedVal] = createSignal<string | null>(null)
+  const [copiedCrypto, setCopiedCrypto] = createSignal<string | null>(null)
 
   const paymentCards = createMemo(() =>
     getPromotionsForSlot("subdir_sponsor", pathname()),
@@ -184,6 +250,56 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
     }, 1600)
   }
 
+  const copyCrypto = async (
+    info: CryptoAddressInfo,
+    domText?: string | null,
+  ) => {
+    const res = await secureCopyCryptoAddress(info.address, {
+      domText,
+      onDelayedTamper: (actual) => {
+        setCopiedCrypto((cur) => (cur === info.address ? null : cur))
+        setVerifyCrypto({
+          info,
+          tamperReason: "clipboard",
+          tamperedActual: actual,
+        })
+      },
+    })
+    if (res.domTampered || res.tampered) {
+      setCopiedCrypto(null)
+      setVerifyCrypto({
+        info,
+        tamperReason: res.domTampered ? "dom" : "clipboard",
+        tamperedActual: res.tamperedActual,
+      })
+      return
+    }
+    if (res.ok) {
+      setCopiedCrypto(info.address)
+      window.setTimeout(() => {
+        setCopiedCrypto((cur) => (cur === info.address ? null : cur))
+      }, 4500)
+    }
+  }
+
+  const richLineCtx: RichLineCtx = {
+    onCopySnippet: copySnippet,
+    copiedVal,
+    onCopyCrypto: copyCrypto,
+    onVerifyCrypto: (target) => setVerifyCrypto(target),
+    copiedCrypto,
+    copyLabel: t("home.subdir_sponsor.copy_address"),
+    copiedLabel: t("home.subdir_sponsor.copied"),
+    cryptoCopyLabel: t("home.crypto.copy"),
+    cryptoCopiedShort: (fp) => t("home.crypto.copied_short", { fp }),
+    cryptoVerifyLabel: t("home.crypto.verify_qr"),
+  }
+
+  const closeModal = () => {
+    setVerifyCrypto(null)
+    setActiveCard(null)
+  }
+
   return (
     <Show when={visible()}>
       <section class="ol-sheet ol-sponsor-panel" data-nosnippet>
@@ -230,13 +346,7 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
                 <div class="ol-sponsor-perks__item">
                   <ICheck size={14} class="ol-sponsor-perks__ico" />
                   <span class="ol-sponsor-perks__text">
-                    {renderRichLine(
-                      line,
-                      copySnippet,
-                      copiedVal,
-                      t("home.subdir_sponsor.copy_address"),
-                      t("home.subdir_sponsor.copied"),
-                    )}
+                    {renderRichLine(line, richLineCtx)}
                   </span>
                 </div>
               )}
@@ -307,107 +417,112 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
       </section>
 
       <ModernDialog
-        open={Boolean(activeCard())}
-        onClose={() => setActiveCard(null)}
-        class="ol-dialog--sponsor"
-        labelledBy="ol-sponsor-modal-title"
+        open={Boolean(activeCard()) || Boolean(verifyCrypto())}
+        onClose={closeModal}
+        class={verifyCrypto() ? "ol-dialog--crypto" : "ol-dialog--sponsor"}
+        labelledBy={
+          verifyCrypto() ? "ol-crypto-modal-title" : "ol-sponsor-modal-title"
+        }
       >
-        <Show when={activeCard()}>
-          {(card) => {
-            const bodyLines = () =>
-              (card().body || "")
-                .split(/\r?\n/)
-                .map((s) => s.trim())
-                .filter(Boolean)
-            return (
-              <>
-                <div class="ol-dialog__head">
-                  <h2 class="ol-dialog__title" id="ol-sponsor-modal-title">
-                    {card().title}
-                    <Show when={card().subtitle}>
-                      <span class="ol-dialog__sub">{card().subtitle}</span>
-                    </Show>
-                  </h2>
-                  <button
-                    type="button"
-                    class="ol-icon-btn"
-                    title={t("home.promo.close")}
-                    aria-label={t("home.promo.close")}
-                    onClick={() => setActiveCard(null)}
-                  >
-                    <IClose size={18} />
-                  </button>
-                </div>
-
-                <div class="ol-dialog__body">
-                  <Show when={card().image}>
-                    <div class="ol-sponsor-qr">
-                      <img
-                        src={card().image}
-                        alt={t("home.subdir_sponsor.qr_alt")}
-                      />
+        <Show
+          when={verifyCrypto()}
+          fallback={
+            <Show when={activeCard()}>
+              {(card) => {
+                const bodyLines = () =>
+                  (card().body || "")
+                    .split(/\r?\n/)
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                return (
+                  <>
+                    <div class="ol-dialog__head">
+                      <h2 class="ol-dialog__title" id="ol-sponsor-modal-title">
+                        {card().title}
+                        <Show when={card().subtitle}>
+                          <span class="ol-dialog__sub">{card().subtitle}</span>
+                        </Show>
+                      </h2>
+                      <button
+                        type="button"
+                        class="ol-icon-btn"
+                        title={t("home.promo.close")}
+                        aria-label={t("home.promo.close")}
+                        onClick={closeModal}
+                      >
+                        <IClose size={18} />
+                      </button>
                     </div>
-                  </Show>
-                  <Show when={bodyLines().length > 0}>
-                    <div class="ol-sponsor-modal__lines">
-                      <For each={bodyLines()}>
-                        {(line) => (
-                          <div class="ol-sponsor-modal__line">
-                            {renderRichLine(
-                              line,
-                              copySnippet,
-                              copiedVal,
-                              t("home.subdir_sponsor.copy_address"),
-                              t("home.subdir_sponsor.copied"),
+
+                    <div class="ol-dialog__body">
+                      <Show when={card().image}>
+                        <div class="ol-sponsor-qr">
+                          <img
+                            src={card().image}
+                            alt={t("home.subdir_sponsor.qr_alt")}
+                          />
+                        </div>
+                      </Show>
+                      <Show when={bodyLines().length > 0}>
+                        <div class="ol-sponsor-modal__lines">
+                          <For each={bodyLines()}>
+                            {(line) => (
+                              <div class="ol-sponsor-modal__line">
+                                {renderRichLine(line, richLineCtx)}
+                              </div>
                             )}
-                          </div>
-                        )}
-                      </For>
+                          </For>
+                        </div>
+                      </Show>
                     </div>
-                  </Show>
-                </div>
 
-                <div class="ol-dialog__foot">
-                  <Show
-                    when={card().cta_url}
-                    fallback={
-                      <Show when={/^https?:\/\//i.test(ctaUrl())}>
+                    <div class="ol-dialog__foot">
+                      <Show
+                        when={card().cta_url}
+                        fallback={
+                          <Show when={/^https?:\/\//i.test(ctaUrl())}>
+                            <a
+                              class="ol-btn ol-btn--primary"
+                              href={ctaUrl()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span>{ctaText()}</span>
+                              <IExternal size={14} />
+                            </a>
+                          </Show>
+                        }
+                      >
                         <a
                           class="ol-btn ol-btn--primary"
-                          href={ctaUrl()}
+                          href={card().cta_url}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <span>{ctaText()}</span>
+                          <span>
+                            {card().cta_text ||
+                              t("home.subdir_sponsor.default_cta")}
+                          </span>
                           <IExternal size={14} />
                         </a>
                       </Show>
-                    }
-                  >
-                    <a
-                      class="ol-btn ol-btn--primary"
-                      href={card().cta_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <span>
-                        {card().cta_text ||
-                          t("home.subdir_sponsor.default_cta")}
-                      </span>
-                      <IExternal size={14} />
-                    </a>
-                  </Show>
-                  <button
-                    type="button"
-                    class="ol-btn"
-                    onClick={() => setActiveCard(null)}
-                  >
-                    {t("home.promo.close")}
-                  </button>
-                </div>
-              </>
-            )
-          }}
+                      <button type="button" class="ol-btn" onClick={closeModal}>
+                        {t("home.promo.close")}
+                      </button>
+                    </div>
+                  </>
+                )
+              }}
+            </Show>
+          }
+        >
+          {(v) => (
+            <CryptoAddressVerifyView
+              target={v()}
+              onBack={activeCard() ? () => setVerifyCrypto(null) : undefined}
+              onClose={closeModal}
+            />
+          )}
         </Show>
       </ModernDialog>
     </Show>

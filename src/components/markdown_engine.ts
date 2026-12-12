@@ -25,6 +25,11 @@ import { unified } from "unified"
 import { useCDN } from "~/hooks"
 import { loadCSS, loadScriptIIFE, notify } from "~/utils"
 import {
+  type CryptoAddressInfo,
+  detectCryptoAddress,
+  findCryptoAddressesInText,
+} from "~/utils/crypto_address"
+import {
   type AlertKind,
   type CachedMdResult,
   type EnhanceLabels,
@@ -315,15 +320,142 @@ function createCopyIconHast(): HastNode {
   }
 }
 
+function createQrIconHast(): HastNode {
+  return {
+    type: "element",
+    tagName: "svg",
+    properties: {
+      viewBox: "0 0 24 24",
+      width: "13",
+      height: "13",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.75",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      ariaHidden: "true",
+    },
+    children: [
+      {
+        type: "element",
+        tagName: "path",
+        properties: {
+          d: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 3h3m3 0h0m-6-3h0m3 0h3m-3 3v3m3 0v0",
+        },
+        children: [],
+      },
+    ],
+  }
+}
+
+function createCryptoChipHast(
+  token: string,
+  info: CryptoAddressInfo,
+  labels: EnhanceLabels,
+): HastNode {
+  return {
+    type: "element",
+    tagName: "span",
+    properties: {
+      className: ["ol-crypto-chip"],
+      dataCryptoToken: token,
+      dataCryptoNetwork: info.network,
+    },
+    children: [
+      {
+        type: "element",
+        tagName: "span",
+        properties: {
+          className: ["ol-crypto-badge"],
+          dataNetwork: info.network,
+        },
+        children: [{ type: "text", value: info.network }],
+      },
+      {
+        type: "element",
+        tagName: "code",
+        properties: {
+          className: ["ol-crypto-chip__addr"],
+          dataCryptoAddr: "true",
+        },
+        children: [
+          {
+            type: "element",
+            tagName: "span",
+            properties: { className: ["ol-crypto-addr__hl"] },
+            children: [{ type: "text", value: info.head }],
+          },
+          {
+            type: "element",
+            tagName: "span",
+            properties: { className: ["ol-crypto-addr__mid"] },
+            children: [{ type: "text", value: info.mid }],
+          },
+          {
+            type: "element",
+            tagName: "span",
+            properties: { className: ["ol-crypto-addr__hl"] },
+            children: [{ type: "text", value: info.tail }],
+          },
+        ],
+      },
+      {
+        type: "element",
+        tagName: "button",
+        properties: {
+          type: "button",
+          className: ["ol-crypto-chip__btn", "ol-crypto-chip__btn--copy"],
+          dataCryptoCopy: token,
+          dataState: "idle",
+        },
+        children: [
+          createCopyIconHast(),
+          {
+            type: "element",
+            tagName: "span",
+            properties: {},
+            children: [{ type: "text", value: labels.cryptoCopy }],
+          },
+        ],
+      },
+      {
+        type: "element",
+        tagName: "button",
+        properties: {
+          type: "button",
+          className: ["ol-crypto-chip__btn", "ol-crypto-chip__btn--verify"],
+          dataCryptoVerify: token,
+        },
+        children: [
+          createQrIconHast(),
+          {
+            type: "element",
+            tagName: "span",
+            properties: {},
+            children: [{ type: "text", value: labels.cryptoVerify }],
+          },
+        ],
+      },
+    ],
+  }
+}
+
 function rehypeModernEnhance(options: {
   sanitizeStyles: boolean
   darkMode: boolean
   tocOut: TocHeading[]
+  cryptoOut: Record<string, CryptoAddressInfo>
   labels: EnhanceLabels
 }) {
   return (tree: HastNode) => {
     const slugCounts = new Map<string, number>()
     let hasSponsorAnchor = false
+    let cryptoSeq = 0
+    const registerCrypto = (info: CryptoAddressInfo): string => {
+      const token = `ol-c-${++cryptoSeq}`
+      options.cryptoOut[token] = info
+      return token
+    }
 
     const checkExistingIds = (parent: HastNode) => {
       if (!parent.children) return
@@ -339,12 +471,62 @@ function rehypeModernEnhance(options: {
     }
     checkExistingIds(tree)
 
-    const walk = (parent: HastNode) => {
+    const walk = (parent: HastNode, inPre = false, inLink = false) => {
       if (!parent.children) return
 
       for (let i = 0; i < parent.children.length; i++) {
         const node = parent.children[i]
+        if (node.type === "text") {
+          if (
+            !inPre &&
+            !inLink &&
+            parent.tagName !== "code" &&
+            node.value &&
+            (node.value.includes("0x") || node.value.includes("T"))
+          ) {
+            const matches = findCryptoAddressesInText(node.value)
+            if (matches.length > 0) {
+              const replacement: HastNode[] = []
+              let cursor = 0
+              for (const m of matches) {
+                if (m.start > cursor) {
+                  replacement.push({
+                    type: "text",
+                    value: node.value.slice(cursor, m.start),
+                  })
+                }
+                const token = registerCrypto(m.info)
+                replacement.push(
+                  createCryptoChipHast(token, m.info, options.labels),
+                )
+                cursor = m.end
+              }
+              if (cursor < node.value.length) {
+                replacement.push({
+                  type: "text",
+                  value: node.value.slice(cursor),
+                })
+              }
+              parent.children.splice(i, 1, ...replacement)
+              i += replacement.length - 1
+            }
+          }
+          continue
+        }
         if (node.type !== "element") continue
+
+        if (!inPre && !inLink && node.tagName === "code") {
+          const info = detectCryptoAddress(getNodeText(node))
+          if (info) {
+            const token = registerCrypto(info)
+            parent.children[i] = createCryptoChipHast(
+              token,
+              info,
+              options.labels,
+            )
+            continue
+          }
+        }
 
         if (node.properties?.style) {
           if (options.sanitizeStyles) {
@@ -453,7 +635,7 @@ function rehypeModernEnhance(options: {
               },
             ],
           }
-          walk(tableClone)
+          walk(tableClone, inPre, inLink)
           continue
         }
 
@@ -519,7 +701,11 @@ function rehypeModernEnhance(options: {
           }
         }
 
-        walk(node)
+        walk(
+          node,
+          inPre || node.tagName === "pre",
+          inLink || node.tagName === "a",
+        )
       }
     }
 
@@ -548,13 +734,14 @@ export async function renderMarkdownCore(
   darkMode: boolean,
   labels: EnhanceLabels,
 ): Promise<CachedMdResult> {
-  const cacheKey = `${sanitize ? "1" : "0"}:${darkMode ? "d" : "l"}:${labels.copyCode}:${content}`
+  const cacheKey = `${sanitize ? "1" : "0"}:${darkMode ? "d" : "l"}:${labels.copyCode}:${labels.cryptoCopy}:${labels.cryptoVerify}:${content}`
   const hit = mdRenderCache.get(cacheKey)
   if (hit && !hit.hasMermaid) {
     return hit
   }
 
   const toc: TocHeading[] = []
+  const cryptoOut: Record<string, CryptoAddressInfo> = {}
   const processor = unified().use(remarkParse).use(remarkGfm)
 
   const hasMermaid = MERMAID_PATTERN.test(content)
@@ -584,6 +771,7 @@ export async function renderMarkdownCore(
     sanitizeStyles: sanitize,
     darkMode,
     tocOut: toc,
+    cryptoOut,
     labels,
   })
 
@@ -599,6 +787,7 @@ export async function renderMarkdownCore(
     html: String(result),
     toc,
     hasMermaid,
+    cryptoAddresses: Object.freeze(cryptoOut),
   }
   putMdCache(cacheKey, out)
   return out
