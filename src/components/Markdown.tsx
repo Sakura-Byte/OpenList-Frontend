@@ -1,4 +1,5 @@
 import { Box, useColorMode, useColorModeValue } from "@hope-ui/solid"
+import { useLocation } from "@solidjs/router"
 import { createStorageSignal } from "@solid-primitives/storage"
 import { clsx } from "clsx"
 import {
@@ -232,13 +233,16 @@ export function Markdown(props: {
   const mermaidTheme = useColorModeValue("default", "dark")
   const { isString, text } = useParseText(props.children)
   const { pathname } = useRouter()
+  const location = useLocation()
   const timers = new Set<number>()
   let markdownRef: HTMLDivElement | undefined
 
-  const scrollToHashTarget = () => {
-    if (typeof window === "undefined" || window.location.hash.length <= 1)
-      return
-    const hashId = decodeURIComponent(window.location.hash.slice(1))
+  const scrollToHashTarget = (rawHash?: string) => {
+    if (typeof window === "undefined") return
+    const raw = (rawHash ?? location.hash ?? window.location.hash).trim()
+    const clean = raw.startsWith("#") ? raw.slice(1) : raw
+    if (!clean) return
+    const hashId = decodeURIComponent(clean)
     const escaped =
       typeof CSS !== "undefined" && CSS.escape ? CSS.escape(hashId) : hashId
     const anchorEl =
@@ -247,17 +251,28 @@ export function Markdown(props: {
     anchorEl?.scrollIntoView({ behavior: "smooth", block: "start" })
   }
 
+  const onHashChange = () => scrollToHashTarget(window.location.hash)
+
   onCleanup(() => {
     timers.forEach((timer) => window.clearTimeout(timer))
     timers.clear()
     if (typeof window !== "undefined") {
-      window.removeEventListener("hashchange", scrollToHashTarget)
+      window.removeEventListener("hashchange", onHashChange)
     }
   })
 
   if (typeof window !== "undefined") {
-    window.addEventListener("hashchange", scrollToHashTarget)
+    window.addEventListener("hashchange", onHashChange)
   }
+
+  createEffect(
+    on([() => location.hash, markdownHTML], ([hash, html]) => {
+      if (!html || !hash || hash.length <= 1) return
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => scrollToHashTarget(hash)),
+      )
+    }),
+  )
 
   useScrollListener(
     () =>
