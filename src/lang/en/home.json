@@ -107,7 +107,12 @@
   "subdir_sponsor": {
     "default_title": "Support this site",
     "default_desc": "Read sponsorship details or inquire about directory placements",
-    "default_cta": "Learn more"
+    "default_cta": "Learn more",
+    "full_guide": "Full guide",
+    "view_details": "View details",
+    "copy_address": "Copy",
+    "copied": "Copied",
+    "qr_alt": "Payment QR code"
   },
   "markdown": {
     "toc": "Contents",

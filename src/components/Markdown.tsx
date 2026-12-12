@@ -235,10 +235,29 @@ export function Markdown(props: {
   const timers = new Set<number>()
   let markdownRef: HTMLDivElement | undefined
 
+  const scrollToHashTarget = () => {
+    if (typeof window === "undefined" || window.location.hash.length <= 1)
+      return
+    const hashId = decodeURIComponent(window.location.hash.slice(1))
+    const escaped =
+      typeof CSS !== "undefined" && CSS.escape ? CSS.escape(hashId) : hashId
+    const anchorEl =
+      markdownRef?.querySelector(`#${escaped}`) ??
+      document.getElementById(hashId)
+    anchorEl?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
   onCleanup(() => {
     timers.forEach((timer) => window.clearTimeout(timer))
     timers.clear()
+    if (typeof window !== "undefined") {
+      window.removeEventListener("hashchange", scrollToHashTarget)
+    }
   })
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("hashchange", scrollToHashTarget)
+  }
 
   useScrollListener(
     () =>
@@ -316,15 +335,7 @@ export function Markdown(props: {
           })
           window.mermaid.run({ querySelector: ".language-mermaid" })
         }
-        if (typeof window !== "undefined" && window.location.hash.length > 1) {
-          const hashId = decodeURIComponent(window.location.hash.slice(1))
-          const escaped =
-            typeof CSS !== "undefined" && CSS.escape
-              ? CSS.escape(hashId)
-              : hashId
-          const anchorEl = markdownRef.querySelector(`#${escaped}`)
-          anchorEl?.scrollIntoView({ behavior: "smooth", block: "start" })
-        }
+        requestAnimationFrame(() => requestAnimationFrame(scrollToHashTarget))
         window.onMDRender?.()
       })
     }),

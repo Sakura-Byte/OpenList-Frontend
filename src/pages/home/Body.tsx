@@ -8,7 +8,7 @@ import {
   createSignal,
   on,
 } from "solid-js"
-import { LinkWithBase, Markdown } from "~/components"
+import { Markdown } from "~/components"
 import {
   IAlert,
   ICheck,
@@ -24,7 +24,6 @@ import {
   dismissNoticeBanner,
   getActiveBannerNoticeForPath,
   getPromotionsForSlot,
-  getSetting,
   getSettingBool,
   objStore,
   openNoticeModalManual,
@@ -34,6 +33,7 @@ import { Nav } from "./Nav"
 import { Obj } from "./Obj"
 import { Readme, hasActiveReadmeForCurrentView } from "./Readme"
 import { Sidebar } from "./Sidebar"
+import { SubdirSponsorPanel } from "./SubdirSponsorPanel"
 import { Header } from "./header/Header"
 
 const SOURCE_TOKEN_RE =
@@ -117,9 +117,6 @@ export const Body = () => {
   const adRecruitAds = createMemo(() =>
     getPromotionsForSlot("ad_recruit", pathname()),
   )
-  const subdirSponsorPromos = createMemo(() =>
-    getPromotionsForSlot("subdir_sponsor", pathname()),
-  )
 
   const copyPassword = async (pw: string) => {
     try {
@@ -202,39 +199,6 @@ export const Body = () => {
     "footer.md",
     "bottom.md",
   ])
-
-  const subdirSponsorData = createMemo(() => {
-    if (isShare() || pathname() === "/" || hasCurrentReadme()) return null
-    if (![State.Folder, State.FetchingMore].includes(objStore.state))
-      return null
-    const promo = subdirSponsorPromos()[0]
-    if (promo) {
-      return {
-        title: promo.title || t("home.subdir_sponsor.default_title"),
-        desc:
-          promo.subtitle || promo.body || t("home.subdir_sponsor.default_desc"),
-        ctaText: promo.cta_text || t("home.subdir_sponsor.default_cta"),
-        ctaUrl: promo.cta_url || "/#sponsor",
-        trackName: promo.track_name || "subdir_sponsor",
-        trackPiece: promo.track_piece || promo.title || String(promo.id),
-      }
-    }
-    if (!getSettingBool("subdir_sponsor_enabled")) return null
-    return {
-      title:
-        getSetting("subdir_sponsor_title") ||
-        t("home.subdir_sponsor.default_title"),
-      desc:
-        getSetting("subdir_sponsor_desc") ||
-        t("home.subdir_sponsor.default_desc"),
-      ctaText:
-        getSetting("subdir_sponsor_cta_text") ||
-        t("home.subdir_sponsor.default_cta"),
-      ctaUrl: getSetting("subdir_sponsor_cta_url") || "/#sponsor",
-      trackName: "subdir_sponsor",
-      trackPiece: "subdir-sponsor-default",
-    }
-  })
 
   return (
     <div
@@ -407,39 +371,7 @@ export const Body = () => {
         fromMeta="readme"
       />
 
-      <Show when={subdirSponsorData()}>
-        {(s) => (
-          <section
-            class="ol-sheet ol-subdir-sponsor"
-            data-nosnippet
-            data-track-content=""
-            data-content-name={s().trackName}
-            data-content-piece={s().trackPiece}
-          >
-            <div class="ol-subdir-sponsor__info">
-              <span class="ol-subdir-sponsor__title">{s().title}</span>
-              <span class="ol-subdir-sponsor__desc">{s().desc}</span>
-            </div>
-            <Show
-              when={s().ctaUrl.startsWith("/")}
-              fallback={
-                <a
-                  class="ol-btn ol-btn--primary"
-                  href={s().ctaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {s().ctaText}
-                </a>
-              }
-            >
-              <LinkWithBase class="ol-btn ol-btn--primary" href={s().ctaUrl}>
-                {s().ctaText}
-              </LinkWithBase>
-            </Show>
-          </section>
-        )}
-      </Show>
+      <SubdirSponsorPanel hasCurrentReadme={hasCurrentReadme()} />
 
       <Show when={readmeSponsorAds().length > 0 || adRecruitAds().length > 0}>
         <div class="ol-promo-stack" data-nosnippet>

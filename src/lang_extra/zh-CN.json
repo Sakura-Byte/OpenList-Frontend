@@ -48,7 +48,12 @@
     "subdir_sponsor": {
       "default_title": "支持本站运营",
       "default_desc": "浏览赞助说明或联系站长投放目录推广位",
-      "default_cta": "查看详情"
+      "default_cta": "查看详情",
+      "full_guide": "完整指南",
+      "view_details": "查看详情",
+      "copy_address": "复制",
+      "copied": "已复制",
+      "qr_alt": "收款二维码"
     },
     "markdown": {
       "toc": "目录",
