@@ -25,6 +25,19 @@ export interface PasteCheckResult {
   actualFp?: string
 }
 
+export type ClipboardMonitorStatus =
+  | "idle"
+  | "monitoring"
+  | "paused_blur"
+  | "permission_denied"
+  | "unsupported"
+  | "tampered"
+
+export interface ActiveClipboardGuardHandle {
+  stop: () => void
+  recheckNow: () => Promise<void>
+}
+
 const BASE58_ALPHABET =
   "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 const BASE58_MAP = new Map<string, number>(
@@ -161,34 +174,13 @@ function fallbackExecCopy(text: string): boolean {
   }
 }
 
-async function isClipboardReadGranted(): Promise<boolean> {
-  try {
-    if (!navigator.permissions?.query) return false
-    const status = await navigator.permissions.query({
-      name: "clipboard-read" as PermissionName,
-    })
-    return status.state === "granted"
-  } catch {
-    return false
-  }
-}
-
-function waitMs(ms: number): Promise<void> {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
-}
-
 /**
- * Best-effort anti-clipper copy:
- * 1. Verifies the canonical address format and checks DOM text integrity if provided.
- * 2. Writes via Clipboard API (bypassing DOM `copy` event hijackers).
- * 3. Runs silent delayed readback checks at 150ms and 650ms ONLY when
- *    `clipboard-read` permission is already granted (zero permission prompts).
+ * Write canonical address via Clipboard API after verifying DOM text integrity.
  */
 export async function secureCopyCryptoAddress(
   canonicalAddress: string,
   options?: {
     domText?: string | null
-    onDelayedTamper?: (actual: string) => void
   },
 ): Promise<ClipboardCopyResult> {
   if (!detectCryptoAddress(canonicalAddress)) {
@@ -226,37 +218,303 @@ export async function secureCopyCryptoAddress(
     return { ok: false, method: "failed", tampered: false }
   }
 
-  if (navigator.clipboard?.readText && (await isClipboardReadGranted())) {
-    try {
-      await waitMs(150)
-      const firstRead = await navigator.clipboard.readText()
-      if (firstRead !== canonicalAddress) {
-        return {
-          ok: true,
-          method,
-          tampered: true,
-          tamperedActual: firstRead,
+  return { ok: true, method, tampered: false }
+}
+
+// ---------------------------------------------------------------------------
+// Sound alert (Web Audio synthesizer) & System Notification
+// ---------------------------------------------------------------------------
+
+let sharedAudioCtx: AudioContext | null = null
+
+function getAudioContextCtor(): typeof AudioContext | null {
+  if (typeof window === "undefined") return null
+  const w = window as unknown as {
+    AudioContext?: typeof AudioContext
+    webkitAudioContext?: typeof AudioContext
+  }
+  return w.AudioContext || w.webkitAudioContext || null
+}
+
+/**
+ * Call inside a user click gesture to unlock Web Audio playback before timers run.
+ */
+export function unlockAlertAudio(): boolean {
+  try {
+    const Ctor = getAudioContextCtor()
+    if (!Ctor) return false
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new Ctor()
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      void sharedAudioCtx.resume()
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Play a distinct 3-pulse warning alarm (880Hz -> 660Hz -> 880Hz) + vibrate.
+ */
+export function playTamperAlertSound(): boolean {
+  try {
+    if (typeof navigator !== "undefined" && navigator.vibrate) {
+      navigator.vibrate([200, 100, 200, 100, 300])
+    }
+  } catch {
+    /* ignore vibration restriction */
+  }
+
+  try {
+    const Ctor = getAudioContextCtor()
+    if (!Ctor) return false
+    if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+      sharedAudioCtx = new Ctor()
+    }
+    if (sharedAudioCtx.state === "suspended") {
+      void sharedAudioCtx.resume()
+    }
+    const ctx = sharedAudioCtx
+    const now = ctx.currentTime
+    const pulses = [
+      { start: 0, dur: 0.16, freq: 880 },
+      { start: 0.22, dur: 0.16, freq: 660 },
+      { start: 0.44, dur: 0.24, freq: 880 },
+    ]
+    for (const p of pulses) {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = "triangle"
+      osc.frequency.setValueAtTime(p.freq, now + p.start)
+      gain.gain.setValueAtTime(0.0001, now + p.start)
+      gain.gain.exponentialRampToValueAtTime(0.18, now + p.start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.start + p.dur)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(now + p.start)
+      osc.stop(now + p.start + p.dur + 0.02)
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function getTamperNotificationPermission():
+  NotificationPermission | "unsupported" {
+  if (typeof window === "undefined" || typeof Notification === "undefined") {
+    return "unsupported"
+  }
+  return Notification.permission
+}
+
+export async function requestTamperNotificationPermission(): Promise<
+  NotificationPermission | "unsupported"
+> {
+  if (typeof window === "undefined" || typeof Notification === "undefined") {
+    return "unsupported"
+  }
+  if (Notification.permission === "granted") return "granted"
+  try {
+    return await Notification.requestPermission()
+  } catch {
+    return Notification.permission
+  }
+}
+
+export function notifyTamperAlert(opts: { title: string; body: string }): {
+  soundPlayed: boolean
+  notificationSent: boolean
+} {
+  const soundPlayed = playTamperAlertSound()
+  let notificationSent = false
+  try {
+    if (
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted"
+    ) {
+      const n = new Notification(opts.title, {
+        body: opts.body,
+        tag: "ol-crypto-tamper",
+        requireInteraction: true,
+      })
+      n.onclick = () => {
+        try {
+          window.focus()
+          n.close()
+        } catch {
+          /* ignore focus restriction */
         }
       }
+      notificationSent = true
+    }
+  } catch {
+    /* ignore notification errors on constrained mobile webviews */
+  }
+  return { soundPlayed, notificationSent }
+}
 
-      if (options?.onDelayedTamper) {
-        window.setTimeout(async () => {
-          try {
-            const secondRead = await navigator.clipboard.readText()
-            if (secondRead && secondRead !== canonicalAddress) {
-              options.onDelayedTamper?.(secondRead)
-            }
-          } catch {
-            /* ignore permission loss on background timer */
-          }
-        }, 500)
-      }
-    } catch {
-      /* ignore readback denial */
+// ---------------------------------------------------------------------------
+// Active Clipboard Monitor
+// ---------------------------------------------------------------------------
+
+/**
+ * Actively read and monitor the clipboard after copying:
+ * - Calls `navigator.clipboard.readText()` immediately (inside user gesture to
+ *   request read permission if needed) and then polls every 350ms while the
+ *   window has focus for up to `durationMs` (default 90s).
+ * - Pauses cleanly when window blurs (`paused_blur`) and re-checks as soon as
+ *   focus returns so switched-window clipper swaps are caught immediately.
+ */
+export function startActiveClipboardGuard(
+  canonicalAddress: string,
+  callbacks: {
+    onStatus: (status: ClipboardMonitorStatus, checks: number) => void
+    onTamper: (actual: string) => void
+    durationMs?: number
+  },
+): ActiveClipboardGuardHandle {
+  let stopped = false
+  let checks = 0
+  let pollTimer: number | undefined
+  let endTimer: number | undefined
+  let lastTamperedActual: string | null = null
+  let currentStatus: ClipboardMonitorStatus = "idle"
+  const durationMs = callbacks.durationMs ?? 90_000
+
+  const emitStatus = (next: ClipboardMonitorStatus) => {
+    if (stopped) return
+    currentStatus = next
+    callbacks.onStatus(next, checks)
+  }
+
+  const cleanup = () => {
+    stopped = true
+    if (pollTimer) {
+      window.clearInterval(pollTimer)
+      pollTimer = undefined
+    }
+    if (endTimer) {
+      window.clearTimeout(endTimer)
+      endTimer = undefined
+    }
+    window.removeEventListener("focus", handleFocusReturn)
+    window.removeEventListener("blur", handleWindowBlur)
+    document.removeEventListener("visibilitychange", handleVisibility)
+  }
+
+  if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
+    emitStatus("unsupported")
+    return {
+      stop: cleanup,
+      recheckNow: async () => undefined,
     }
   }
 
-  return { ok: true, method, tampered: false }
+  const runReadCheck = async (allowUnfocused: boolean): Promise<boolean> => {
+    if (stopped) return false
+    if (!allowUnfocused && !document.hasFocus()) {
+      if (currentStatus === "monitoring") {
+        emitStatus("paused_blur")
+      }
+      return true
+    }
+
+    try {
+      const actual = await navigator.clipboard.readText()
+      if (stopped) return false
+      checks += 1
+      if (actual !== canonicalAddress) {
+        emitStatus("tampered")
+        if (actual !== lastTamperedActual) {
+          lastTamperedActual = actual
+          callbacks.onTamper(actual)
+        }
+        return true
+      }
+      emitStatus("monitoring")
+      return true
+    } catch (err) {
+      if (stopped) return false
+      const name = err instanceof DOMException ? err.name : ""
+      if (
+        !document.hasFocus() &&
+        !allowUnfocused &&
+        name === "NotAllowedError"
+      ) {
+        emitStatus("paused_blur")
+        return true
+      }
+      emitStatus("permission_denied")
+      if (pollTimer) {
+        window.clearInterval(pollTimer)
+        pollTimer = undefined
+      }
+      return false
+    }
+  }
+
+  const startLoop = () => {
+    if (stopped || pollTimer) return
+    pollTimer = window.setInterval(() => {
+      void runReadCheck(false)
+    }, 350)
+  }
+
+  const handleFocusReturn = () => {
+    if (stopped || currentStatus === "permission_denied") return
+    void runReadCheck(true).then((ok) => {
+      if (ok && !stopped) startLoop()
+    })
+  }
+
+  const handleWindowBlur = () => {
+    if (stopped) return
+    if (currentStatus === "monitoring") {
+      emitStatus("paused_blur")
+    }
+  }
+
+  const handleVisibility = () => {
+    if (document.visibilityState === "visible") {
+      handleFocusReturn()
+    } else {
+      handleWindowBlur()
+    }
+  }
+
+  window.addEventListener("focus", handleFocusReturn)
+  window.addEventListener("blur", handleWindowBlur)
+  document.addEventListener("visibilitychange", handleVisibility)
+
+  endTimer = window.setTimeout(() => {
+    if (pollTimer) {
+      window.clearInterval(pollTimer)
+      pollTimer = undefined
+    }
+    if (!stopped && currentStatus !== "tampered") {
+      emitStatus("idle")
+    }
+  }, durationMs)
+
+  // Immediate check #1 inside caller's user gesture triggers clipboard-read permission prompt.
+  void runReadCheck(true).then((ok) => {
+    if (!ok || stopped) return
+    startLoop()
+    window.setTimeout(() => {
+      if (!stopped) void runReadCheck(false)
+    }, 150)
+  })
+
+  return {
+    stop: cleanup,
+    recheckNow: async () => {
+      const ok = await runReadCheck(true)
+      if (ok && !stopped) startLoop()
+    },
+  }
 }
 
 /** Compare pasted clipboard content strictly against the expected address. */

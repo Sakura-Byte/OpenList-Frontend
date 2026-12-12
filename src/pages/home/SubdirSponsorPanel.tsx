@@ -11,7 +11,7 @@ import {
   ICopy,
   IExternal,
   IEye,
-  IQrcode,
+  IShieldLock,
 } from "~/components/icons-tb"
 import { useRouter, useT } from "~/hooks"
 import {
@@ -24,8 +24,8 @@ import {
 import { Promotion } from "~/types"
 import {
   type CryptoAddressInfo,
+  checkDomAddressIntegrity,
   detectCryptoAddress,
-  secureCopyCryptoAddress,
 } from "~/utils/crypto_address"
 
 const INLINE_TOKEN_RE =
@@ -43,14 +43,10 @@ function trimTrailingPunct(rawUrl: string): {
 interface RichLineCtx {
   onCopySnippet: (val: string) => void
   copiedVal: () => string | null
-  onCopyCrypto: (info: CryptoAddressInfo, domText?: string | null) => void
-  onVerifyCrypto: (target: CryptoVerifyTarget) => void
-  copiedCrypto: () => string | null
+  onOpenCryptoPanel: (info: CryptoAddressInfo, domText?: string | null) => void
   copyLabel: string
   copiedLabel: string
-  cryptoCopyLabel: string
-  cryptoCopiedShort: (fp: string) => string
-  cryptoVerifyLabel: string
+  cryptoOpenPanelLabel: string
 }
 
 function renderInlineSegments(text: string, ctx: RichLineCtx): JSX.Element[] {
@@ -80,12 +76,14 @@ function renderInlineSegments(text: string, ctx: RichLineCtx): JSX.Element[] {
       const snippet = match[3]
       const cryptoInfo = detectCryptoAddress(snippet)
       if (cryptoInfo) {
-        const isCryptoCopied = () => ctx.copiedCrypto() === cryptoInfo.address
         let codeRef: HTMLElement | undefined
         out.push(
           <span
             class="ol-crypto-chip ol-crypto-chip--block"
             data-crypto-network={cryptoInfo.network}
+            onClick={() =>
+              ctx.onOpenCryptoPanel(cryptoInfo, codeRef?.textContent)
+            }
           >
             <span class="ol-crypto-badge" data-network={cryptoInfo.network}>
               {cryptoInfo.network}
@@ -94,9 +92,8 @@ function renderInlineSegments(text: string, ctx: RichLineCtx): JSX.Element[] {
               ref={(el) => (codeRef = el)}
               class="ol-crypto-chip__addr"
               onCopy={(e) => {
-                if (!e.clipboardData) return
-                e.clipboardData.setData("text/plain", cryptoInfo.address)
                 e.preventDefault()
+                ctx.onOpenCryptoPanel(cryptoInfo, codeRef?.textContent)
               }}
             >
               <span class="ol-crypto-addr__hl">{cryptoInfo.head}</span>
@@ -105,24 +102,14 @@ function renderInlineSegments(text: string, ctx: RichLineCtx): JSX.Element[] {
             </code>
             <button
               type="button"
-              class="ol-crypto-chip__btn ol-crypto-chip__btn--copy"
-              data-state={isCryptoCopied() ? "copied" : "idle"}
-              onClick={() => ctx.onCopyCrypto(cryptoInfo, codeRef?.textContent)}
-            >
-              {isCryptoCopied() ? <ICheck size={13} /> : <ICopy size={13} />}
-              <span>
-                {isCryptoCopied()
-                  ? ctx.cryptoCopiedShort(cryptoInfo.fingerprint)
-                  : ctx.cryptoCopyLabel}
-              </span>
-            </button>
-            <button
-              type="button"
               class="ol-crypto-chip__btn ol-crypto-chip__btn--verify"
-              onClick={() => ctx.onVerifyCrypto({ info: cryptoInfo })}
+              onClick={(e) => {
+                e.stopPropagation()
+                ctx.onOpenCryptoPanel(cryptoInfo, codeRef?.textContent)
+              }}
             >
-              <IQrcode size={13} />
-              <span>{ctx.cryptoVerifyLabel}</span>
+              <IShieldLock size={13} />
+              <span>{ctx.cryptoOpenPanelLabel}</span>
             </button>
           </span>,
         )
@@ -196,7 +183,6 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
   const [verifyCrypto, setVerifyCrypto] =
     createSignal<CryptoVerifyTarget | null>(null)
   const [copiedVal, setCopiedVal] = createSignal<string | null>(null)
-  const [copiedCrypto, setCopiedCrypto] = createSignal<string | null>(null)
 
   const paymentCards = createMemo(() =>
     getPromotionsForSlot("subdir_sponsor", pathname()),
@@ -250,49 +236,31 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
     }, 1600)
   }
 
-  const copyCrypto = async (
+  const openCryptoPanel = (
     info: CryptoAddressInfo,
     domText?: string | null,
   ) => {
-    const res = await secureCopyCryptoAddress(info.address, {
-      domText,
-      onDelayedTamper: (actual) => {
-        setCopiedCrypto((cur) => (cur === info.address ? null : cur))
-        setVerifyCrypto({
-          info,
-          tamperReason: "clipboard",
-          tamperedActual: actual,
-        })
-      },
-    })
-    if (res.domTampered || res.tampered) {
-      setCopiedCrypto(null)
+    if (
+      domText !== undefined &&
+      !checkDomAddressIntegrity(domText, info.address)
+    ) {
       setVerifyCrypto({
         info,
-        tamperReason: res.domTampered ? "dom" : "clipboard",
-        tamperedActual: res.tamperedActual,
+        tamperReason: "dom",
+        tamperedActual: (domText ?? "").trim(),
       })
       return
     }
-    if (res.ok) {
-      setCopiedCrypto(info.address)
-      window.setTimeout(() => {
-        setCopiedCrypto((cur) => (cur === info.address ? null : cur))
-      }, 4500)
-    }
+    setVerifyCrypto({ info })
   }
 
   const richLineCtx: RichLineCtx = {
     onCopySnippet: copySnippet,
     copiedVal,
-    onCopyCrypto: copyCrypto,
-    onVerifyCrypto: (target) => setVerifyCrypto(target),
-    copiedCrypto,
+    onOpenCryptoPanel: openCryptoPanel,
     copyLabel: t("home.subdir_sponsor.copy_address"),
     copiedLabel: t("home.subdir_sponsor.copied"),
-    cryptoCopyLabel: t("home.crypto.copy"),
-    cryptoCopiedShort: (fp) => t("home.crypto.copied_short", { fp }),
-    cryptoVerifyLabel: t("home.crypto.verify_qr"),
+    cryptoOpenPanelLabel: t("home.crypto.open_panel"),
   }
 
   const closeModal = () => {

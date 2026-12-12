@@ -320,7 +320,7 @@ function createCopyIconHast(): HastNode {
   }
 }
 
-function createQrIconHast(): HastNode {
+function createShieldIconHast(): HastNode {
   return {
     type: "element",
     tagName: "svg",
@@ -340,7 +340,15 @@ function createQrIconHast(): HastNode {
         type: "element",
         tagName: "path",
         properties: {
-          d: "M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 3h3m3 0h0m-6-3h0m3 0h3m-3 3v3m3 0v0",
+          d: "M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3",
+        },
+        children: [],
+      },
+      {
+        type: "element",
+        tagName: "path",
+        properties: {
+          d: "M9 12l2 2l4 -4",
         },
         children: [],
       },
@@ -404,35 +412,16 @@ function createCryptoChipHast(
         tagName: "button",
         properties: {
           type: "button",
-          className: ["ol-crypto-chip__btn", "ol-crypto-chip__btn--copy"],
-          dataCryptoCopy: token,
-          dataState: "idle",
-        },
-        children: [
-          createCopyIconHast(),
-          {
-            type: "element",
-            tagName: "span",
-            properties: {},
-            children: [{ type: "text", value: labels.cryptoCopy }],
-          },
-        ],
-      },
-      {
-        type: "element",
-        tagName: "button",
-        properties: {
-          type: "button",
           className: ["ol-crypto-chip__btn", "ol-crypto-chip__btn--verify"],
           dataCryptoVerify: token,
         },
         children: [
-          createQrIconHast(),
+          createShieldIconHast(),
           {
             type: "element",
             tagName: "span",
             properties: {},
-            children: [{ type: "text", value: labels.cryptoVerify }],
+            children: [{ type: "text", value: labels.cryptoOpenPanel }],
           },
         ],
       },
@@ -734,7 +723,7 @@ export async function renderMarkdownCore(
   darkMode: boolean,
   labels: EnhanceLabels,
 ): Promise<CachedMdResult> {
-  const cacheKey = `${sanitize ? "1" : "0"}:${darkMode ? "d" : "l"}:${labels.copyCode}:${labels.cryptoCopy}:${labels.cryptoVerify}:${content}`
+  const cacheKey = `${sanitize ? "1" : "0"}:${darkMode ? "d" : "l"}:${labels.copyCode}:${labels.cryptoOpenPanel}:${content}`
   const hit = mdRenderCache.get(cacheKey)
   if (hit && !hit.hasMermaid) {
     return hit

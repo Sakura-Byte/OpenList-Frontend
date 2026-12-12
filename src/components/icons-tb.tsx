@@ -7,6 +7,7 @@ import {
   TbArrowDown,
   TbArrowUp,
   TbBadgeCc,
+  TbBell,
   TbBook2,
   TbBrandAndroid,
   TbBrandApple,
@@ -60,10 +61,12 @@ import {
   TbSettings,
   TbShare,
   TbShieldCheck,
+  TbShieldLock,
   TbSpeakerphone,
   TbSun,
   TbTrash,
   TbUser,
+  TbVolume,
   TbWorld,
   TbX,
 } from "solid-icons/tb"
@@ -142,6 +145,9 @@ export const ISkipBack = make(TbPlayerSkipBack)
 export const ISkipForward = make(TbPlayerSkipForward)
 export const IQrcode = make(TbQrcode)
 export const IShieldCheck = make(TbShieldCheck)
+export const IShieldLock = make(TbShieldLock)
+export const IBell = make(TbBell)
+export const IVolume = make(TbVolume)
 
 // ---------------------------------------------------------------------------
 // File types

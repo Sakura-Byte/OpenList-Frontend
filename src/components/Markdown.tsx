@@ -23,7 +23,7 @@ import { EncodingSelect } from "./EncodingSelect"
 import "./markdown.css"
 import {
   type CryptoAddressInfo,
-  secureCopyCryptoAddress,
+  checkDomAddressIntegrity,
 } from "~/utils/crypto_address"
 
 export interface TocHeading {
@@ -37,8 +37,7 @@ export type AlertKind = "note" | "tip" | "important" | "warning" | "caution"
 export interface EnhanceLabels {
   alerts: Record<AlertKind, string>
   copyCode: string
-  cryptoCopy: string
-  cryptoVerify: string
+  cryptoOpenPanel: string
 }
 
 export interface CachedMdResult {
@@ -248,7 +247,6 @@ export function Markdown(props: {
   const { pathname } = useRouter()
   const location = useLocation()
   const timers = new Set<number>()
-  const btnTimers = new WeakMap<HTMLButtonElement, number>()
   let cryptoMap: Record<string, CryptoAddressInfo> = {}
   let markdownRef: HTMLDivElement | undefined
 
@@ -345,8 +343,7 @@ export function Markdown(props: {
           caution: t("home.markdown.alert_caution"),
         },
         copyCode: t("home.markdown.copy_code"),
-        cryptoCopy: t("home.crypto.copy"),
-        cryptoVerify: t("home.crypto.verify_qr"),
+        cryptoOpenPanel: t("home.crypto.open_panel"),
       }
       const engine = await loadMarkdownEngine()
       const { html, toc, hasMermaid, cryptoAddresses } =
@@ -378,74 +375,29 @@ export function Markdown(props: {
     }),
   )
 
+  const openCryptoChipPanel = (chip: HTMLElement) => {
+    const token = chip.dataset.cryptoToken || ""
+    const info = cryptoMap[token]
+    if (!info) return
+    const domText =
+      chip.querySelector<HTMLElement>("[data-crypto-addr]")?.textContent ?? ""
+    if (!checkDomAddressIntegrity(domText, info.address)) {
+      setVerifyTarget({
+        info,
+        tamperReason: "dom",
+        tamperedActual: domText.trim(),
+      })
+      return
+    }
+    setVerifyTarget({ info })
+  }
+
   const handleContainerClick = async (e: MouseEvent) => {
     const target = e.target as HTMLElement | null
 
-    const verifyBtn = target?.closest<HTMLButtonElement>("[data-crypto-verify]")
-    if (verifyBtn) {
-      const token = verifyBtn.dataset.cryptoVerify || ""
-      const info = cryptoMap[token]
-      if (info) setVerifyTarget({ info })
-      return
-    }
-
-    const cryptoCopyBtn =
-      target?.closest<HTMLButtonElement>("[data-crypto-copy]")
-    if (cryptoCopyBtn) {
-      const token = cryptoCopyBtn.dataset.cryptoCopy || ""
-      const info = cryptoMap[token]
-      if (!info) return
-
-      const chip = cryptoCopyBtn.closest(".ol-crypto-chip")
-      const domText =
-        chip?.querySelector("[data-crypto-addr]")?.textContent ?? undefined
-      const labelSpan = cryptoCopyBtn.querySelector("span")
-
-      const prevTimer = btnTimers.get(cryptoCopyBtn)
-      if (prevTimer) {
-        window.clearTimeout(prevTimer)
-        timers.delete(prevTimer)
-      }
-
-      const res = await secureCopyCryptoAddress(info.address, {
-        domText,
-        onDelayedTamper: (actual) => {
-          cryptoCopyBtn.dataset.state = "tampered"
-          if (labelSpan) labelSpan.textContent = t("home.crypto.tamper_short")
-          setVerifyTarget({
-            info,
-            tamperReason: "clipboard",
-            tamperedActual: actual,
-          })
-        },
-      })
-
-      if (res.domTampered || res.tampered) {
-        cryptoCopyBtn.dataset.state = "tampered"
-        if (labelSpan) labelSpan.textContent = t("home.crypto.tamper_short")
-        setVerifyTarget({
-          info,
-          tamperReason: res.domTampered ? "dom" : "clipboard",
-          tamperedActual: res.tamperedActual,
-        })
-        return
-      }
-
-      if (res.ok) {
-        cryptoCopyBtn.dataset.state = "copied"
-        if (labelSpan) {
-          labelSpan.textContent = t("home.crypto.copied_short", {
-            fp: info.fingerprint,
-          })
-        }
-        const timer = window.setTimeout(() => {
-          cryptoCopyBtn.dataset.state = "idle"
-          if (labelSpan) labelSpan.textContent = t("home.crypto.copy")
-          timers.delete(timer)
-        }, 4500)
-        btnTimers.set(cryptoCopyBtn, timer)
-        timers.add(timer)
-      }
+    const cryptoChip = target?.closest<HTMLElement>("[data-crypto-token]")
+    if (cryptoChip) {
+      openCryptoChipPanel(cryptoChip)
       return
     }
 
@@ -489,17 +441,15 @@ export function Markdown(props: {
       sel.focusNode instanceof Element
         ? sel.focusNode
         : sel.focusNode.parentElement
-    const anchorAddr = anchorEl?.closest<HTMLElement>("[data-crypto-addr]")
-    const focusAddr = focusEl?.closest<HTMLElement>("[data-crypto-addr]")
-    if (!anchorAddr || anchorAddr !== focusAddr) return
+    const chip =
+      anchorEl?.closest<HTMLElement>("[data-crypto-token]") ??
+      focusEl?.closest<HTMLElement>("[data-crypto-token]")
+    if (!chip) return
 
-    const token =
-      anchorAddr.closest<HTMLElement>("[data-crypto-token]")?.dataset
-        .cryptoToken ?? ""
-    const info = cryptoMap[token]
-    if (!info || !e.clipboardData) return
-    e.clipboardData.setData("text/plain", info.address)
+    // Block unmonitored inline copy and route to the active security panel.
     e.preventDefault()
+    sel.removeAllRanges()
+    openCryptoChipPanel(chip)
   }
 
   const jumpToHeading = (id: string) => {

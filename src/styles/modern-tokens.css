@@ -2845,6 +2845,19 @@ a.ol-adslot__item:hover {
   background: var(--ol-surface-2);
   vertical-align: middle;
   line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ol-crypto-chip:hover,
+  .ol-modern-md .ol-crypto-chip:hover {
+    border-color: var(--ol-accent);
+    background: var(--ol-surface-hover);
+  }
 }
 .ol-crypto-chip--block {
   display: flex;
@@ -2876,7 +2889,8 @@ a.ol-adslot__item:hover {
   color: var(--ol-text-secondary);
   overflow-wrap: anywhere;
   word-break: break-all;
-  user-select: all;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .ol-crypto-addr__hl {
@@ -3037,7 +3051,110 @@ a.ol-adslot__item:hover {
   color: var(--ol-text-secondary);
   overflow-wrap: anywhere;
   word-break: break-all;
-  user-select: all;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ol-crypto-guard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--ol-radius-md);
+  border: 1px solid var(--ol-border);
+  background: var(--ol-surface-2);
+  font-size: 12.5px;
+}
+.ol-crypto-guard[data-status="monitoring"] {
+  border-color: color-mix(in oklab, var(--ol-alert-tip) 42%, var(--ol-border));
+  background: color-mix(in oklab, var(--ol-alert-tip) 9%, transparent);
+}
+.ol-crypto-guard[data-status="paused_blur"],
+.ol-crypto-guard[data-status="permission_denied"] {
+  border-color: color-mix(in oklab, var(--ol-warn) 42%, var(--ol-border));
+  background: var(--ol-warn-soft);
+}
+.ol-crypto-guard[data-status="tampered"] {
+  border-color: color-mix(in oklab, var(--ol-danger) 55%, var(--ol-border));
+  background: var(--ol-danger-soft);
+}
+.ol-crypto-guard__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ol-crypto-guard__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.ol-crypto-guard__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ol-text-faint);
+}
+.ol-crypto-guard[data-status="monitoring"] .ol-crypto-guard__dot {
+  background: var(--ol-alert-tip);
+  animation: ol-crypto-pulse 1.5s ease-in-out infinite;
+}
+.ol-crypto-guard[data-status="paused_blur"] .ol-crypto-guard__dot,
+.ol-crypto-guard[data-status="permission_denied"] .ol-crypto-guard__dot {
+  background: var(--ol-warn);
+}
+.ol-crypto-guard[data-status="tampered"] .ol-crypto-guard__dot {
+  background: var(--ol-danger);
+}
+@keyframes ol-crypto-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0
+      color-mix(in oklab, var(--ol-alert-tip) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 5px
+      color-mix(in oklab, var(--ol-alert-tip) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ol-crypto-guard[data-status="monitoring"] .ol-crypto-guard__dot {
+    animation: none;
+  }
+}
+.ol-crypto-guard__text {
+  color: var(--ol-text-primary);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ol-crypto-guard__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ol-crypto-guard__channels {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 11.5px;
+  color: var(--ol-text-muted);
+}
+.ol-crypto-guard__chan {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ol-crypto-guard__chan[data-ready="true"] {
+  color: var(--ol-alert-tip);
+}
+.ol-crypto-guard__enable-notif {
+  font-size: 11.5px;
+  margin-left: 2px;
 }
 
 .ol-crypto-verify__check {

@@ -10,15 +10,25 @@ import {
 import { ModernDialog } from "~/components/NoticeModal"
 import {
   IAlert,
+  IBell,
   ICheck,
   IClose,
-  ICopy,
+  IRefresh,
   IShieldCheck,
+  IShieldLock,
+  IVolume,
 } from "~/components/icons-tb"
 import { useT } from "~/hooks"
 import {
+  type ActiveClipboardGuardHandle,
+  type ClipboardMonitorStatus,
   type CryptoAddressInfo,
+  getTamperNotificationPermission,
+  notifyTamperAlert,
+  requestTamperNotificationPermission,
   secureCopyCryptoAddress,
+  startActiveClipboardGuard,
+  unlockAlertAudio,
   verifyPastedCryptoAddress,
 } from "~/utils/crypto_address"
 
@@ -38,30 +48,70 @@ export const CryptoAddressVerifyView: Component<{
   const [qrFailed, setQrFailed] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
   const [pastedInput, setPastedInput] = createSignal("")
+  const [monitorStatus, setMonitorStatus] =
+    createSignal<ClipboardMonitorStatus>("idle")
+  const [checkCount, setCheckCount] = createSignal(0)
+  const [notifPerm, setNotifPerm] = createSignal<
+    NotificationPermission | "unsupported"
+  >(getTamperNotificationPermission())
   const [tamperState, setTamperState] = createSignal<{
-    reason: "dom" | "clipboard"
+    reason: "dom" | "clipboard" | "paste"
     actual?: string
   } | null>(null)
+
   let copyTimer: number | undefined
+  let guardHandle: ActiveClipboardGuardHandle | null = null
+  let addrCodeRef: HTMLElement | undefined
+  let lastPasteAlertVal: string | null = null
 
   const info = () => props.target.info
 
+  const stopGuard = () => {
+    guardHandle?.stop()
+    guardHandle = null
+  }
+
   onCleanup(() => {
+    stopGuard()
     if (copyTimer) window.clearTimeout(copyTimer)
   })
+
+  const fireTamperNotification = (actual?: string) => {
+    const bodyActual =
+      actual && actual.length > 0
+        ? actual.slice(0, 80)
+        : t("home.crypto.empty_or_changed")
+    notifyTamperAlert({
+      title: t("home.crypto.notif_tamper_title"),
+      body: t("home.crypto.notif_tamper_body", {
+        network: info().network,
+        fp: info().fingerprint,
+        actual: bodyActual,
+      }),
+    })
+  }
 
   createEffect(
     on(
       () => props.target,
       (target) => {
+        stopGuard()
+        lastPasteAlertVal = null
         setCopied(false)
         setPastedInput("")
         setQrFailed(false)
+        setCheckCount(0)
+        setMonitorStatus(target.tamperReason ? "tampered" : "idle")
+        setNotifPerm(getTamperNotificationPermission())
         setTamperState(
           target.tamperReason
             ? { reason: target.tamperReason, actual: target.tamperedActual }
             : null,
         )
+
+        if (target.tamperReason) {
+          fireTamperNotification(target.tamperedActual)
+        }
 
         const addr = target.info.address
         let cancelled = false
@@ -92,34 +142,111 @@ export const CryptoAddressVerifyView: Component<{
     verifyPastedCryptoAddress(pastedInput(), info().address),
   )
 
-  const handleCopy = async () => {
-    const targetAddr = info().address
-    const res = await secureCopyCryptoAddress(targetAddr, {
-      onDelayedTamper: (actual) => {
+  createEffect(() => {
+    const val = pastedInput()
+    const status = pasteResult().status
+    if (
+      (status === "mismatch" || status === "invisible_chars") &&
+      val !== lastPasteAlertVal
+    ) {
+      lastPasteAlertVal = val
+      unlockAlertAudio()
+      fireTamperNotification(val.trim())
+    }
+  })
+
+  const launchActiveGuard = (canonicalAddr: string) => {
+    stopGuard()
+    setCheckCount(0)
+    guardHandle = startActiveClipboardGuard(canonicalAddr, {
+      onStatus: (status, checks) => {
+        setMonitorStatus(status)
+        setCheckCount(checks)
+      },
+      onTamper: (actual) => {
         setCopied(false)
         setTamperState({ reason: "clipboard", actual })
+        fireTamperNotification(actual)
       },
     })
-    if (res.tampered) {
+  }
+
+  const handleGuardedCopy = async () => {
+    const targetAddr = info().address
+    unlockAlertAudio()
+
+    const domText = addrCodeRef?.textContent ?? undefined
+    const res = await secureCopyCryptoAddress(targetAddr, { domText })
+
+    if (res.domTampered || res.tampered) {
       setCopied(false)
+      setMonitorStatus("tampered")
       setTamperState({
-        reason: res.domTampered ? "dom" : "clipboard",
+        reason: "dom",
         actual: res.tamperedActual,
       })
+      fireTamperNotification(res.tamperedActual)
       return
     }
+
     if (res.ok) {
       setTamperState((prev) => (prev?.reason === "clipboard" ? null : prev))
       setCopied(true)
       if (copyTimer) window.clearTimeout(copyTimer)
       copyTimer = window.setTimeout(() => setCopied(false), 4500)
+
+      launchActiveGuard(targetAddr)
+
+      if (getTamperNotificationPermission() === "default") {
+        void requestTamperNotificationPermission().then((perm) =>
+          setNotifPerm(perm),
+        )
+      }
     }
   }
 
-  const handleManualAddressCopy = (e: ClipboardEvent) => {
-    if (!e.clipboardData) return
-    e.clipboardData.setData("text/plain", info().address)
-    e.preventDefault()
+  const handleEnableNotifications = () => {
+    unlockAlertAudio()
+    void requestTamperNotificationPermission().then((perm) =>
+      setNotifPerm(perm),
+    )
+  }
+
+  const handleManualStopGuard = () => {
+    stopGuard()
+    if (monitorStatus() !== "tampered") {
+      setMonitorStatus("idle")
+    }
+  }
+
+  const monitorLabel = () => {
+    switch (monitorStatus()) {
+      case "monitoring":
+        return t("home.crypto.guard_monitoring", { count: checkCount() })
+      case "paused_blur":
+        return t("home.crypto.guard_paused_blur", { count: checkCount() })
+      case "permission_denied":
+        return t("home.crypto.guard_permission_denied")
+      case "unsupported":
+        return t("home.crypto.guard_unsupported")
+      case "tampered":
+        return t("home.crypto.guard_tampered")
+      default:
+        return t("home.crypto.guard_idle")
+    }
+  }
+
+  const notifLabel = () => {
+    switch (notifPerm()) {
+      case "granted":
+        return t("home.crypto.notif_granted")
+      case "denied":
+        return t("home.crypto.notif_denied")
+      case "unsupported":
+        return t("home.crypto.notif_unsupported")
+      default:
+        return t("home.crypto.notif_default")
+    }
   }
 
   return (
@@ -161,16 +288,119 @@ export const CryptoAddressVerifyView: Component<{
                 <div class="ol-crypto-alert__desc">
                   {t("home.crypto.tamper_desc")}
                 </div>
-                <Show when={tamper().actual}>
+                <Show when={tamper().actual !== undefined}>
                   <div class="ol-crypto-alert__observed">
                     {t("home.crypto.observed_value")}{" "}
-                    <code>{tamper().actual}</code>
+                    <code>
+                      {tamper().actual || t("home.crypto.empty_or_changed")}
+                    </code>
                   </div>
                 </Show>
               </div>
             </div>
           )}
         </Show>
+
+        <div class="ol-crypto-verify__box">
+          <div class="ol-crypto-verify__box-head">
+            <span class="ol-crypto-verify__label">
+              {t("home.crypto.official_address", { network: info().network })}
+            </span>
+          </div>
+          <code
+            ref={(el) => (addrCodeRef = el)}
+            class="ol-crypto-verify__addr"
+            onCopy={(e) => e.preventDefault()}
+          >
+            <span class="ol-crypto-addr__hl">{info().head}</span>
+            <span class="ol-crypto-addr__mid">{info().mid}</span>
+            <span class="ol-crypto-addr__hl">{info().tail}</span>
+          </code>
+          <button
+            type="button"
+            class="ol-btn ol-btn--block ol-crypto-verify__copy-btn"
+            classList={{ "ol-btn--primary": !copied() }}
+            data-copied={copied()}
+            onClick={handleGuardedCopy}
+          >
+            {copied() ? <ICheck size={15} /> : <IShieldLock size={15} />}
+            <span>
+              {copied()
+                ? t("home.crypto.copied_short", { fp: info().fingerprint })
+                : t("home.crypto.guarded_copy_btn")}
+            </span>
+          </button>
+        </div>
+
+        <div
+          class="ol-crypto-guard"
+          data-status={monitorStatus()}
+          aria-live="polite"
+        >
+          <div class="ol-crypto-guard__top">
+            <div class="ol-crypto-guard__status">
+              <span class="ol-crypto-guard__dot" aria-hidden="true" />
+              <span class="ol-crypto-guard__text">{monitorLabel()}</span>
+            </div>
+            <div class="ol-crypto-guard__actions">
+              <Show
+                when={
+                  monitorStatus() === "monitoring" ||
+                  monitorStatus() === "paused_blur"
+                }
+              >
+                <button
+                  type="button"
+                  class="ol-btn ol-btn--sm"
+                  onClick={() => void guardHandle?.recheckNow()}
+                >
+                  <IRefresh size={13} />
+                  <span>{t("home.crypto.recheck_now")}</span>
+                </button>
+                <button
+                  type="button"
+                  class="ol-btn ol-btn--sm"
+                  onClick={handleManualStopGuard}
+                >
+                  <span>{t("home.crypto.stop_guard")}</span>
+                </button>
+              </Show>
+              <Show when={monitorStatus() === "permission_denied"}>
+                <button
+                  type="button"
+                  class="ol-btn ol-btn--sm"
+                  onClick={() => launchActiveGuard(info().address)}
+                >
+                  <IRefresh size={13} />
+                  <span>{t("home.crypto.retry_permission")}</span>
+                </button>
+              </Show>
+            </div>
+          </div>
+
+          <div class="ol-crypto-guard__channels">
+            <span class="ol-crypto-guard__chan" data-ready="true">
+              <IVolume size={13} />
+              <span>{t("home.crypto.sound_ready")}</span>
+            </span>
+            <span
+              class="ol-crypto-guard__chan"
+              data-ready={notifPerm() === "granted"}
+            >
+              <IBell size={13} />
+              <span>{notifLabel()}</span>
+              <Show when={notifPerm() === "default"}>
+                <button
+                  type="button"
+                  class="ol-link-btn ol-crypto-guard__enable-notif"
+                  onClick={handleEnableNotifications}
+                >
+                  {t("home.crypto.enable_notif")}
+                </button>
+              </Show>
+            </span>
+          </div>
+        </div>
 
         <div class="ol-crypto-verify__qr-wrap">
           <Show
@@ -190,33 +420,6 @@ export const CryptoAddressVerifyView: Component<{
           <div class="ol-crypto-verify__qr-caption">
             {t("home.crypto.qr_caption")}
           </div>
-        </div>
-
-        <div class="ol-crypto-verify__box">
-          <div class="ol-crypto-verify__box-head">
-            <span class="ol-crypto-verify__label">
-              {t("home.crypto.official_address", { network: info().network })}
-            </span>
-            <button
-              type="button"
-              class="ol-btn ol-btn--sm ol-crypto-verify__copy-btn"
-              classList={{ "ol-btn--primary": !copied() }}
-              data-copied={copied()}
-              onClick={handleCopy}
-            >
-              {copied() ? <ICheck size={14} /> : <ICopy size={14} />}
-              <span>
-                {copied()
-                  ? t("home.crypto.copied_short", { fp: info().fingerprint })
-                  : t("home.crypto.copy")}
-              </span>
-            </button>
-          </div>
-          <code class="ol-crypto-verify__addr" onCopy={handleManualAddressCopy}>
-            <span class="ol-crypto-addr__hl">{info().head}</span>
-            <span class="ol-crypto-addr__mid">{info().mid}</span>
-            <span class="ol-crypto-addr__hl">{info().tail}</span>
-          </code>
         </div>
 
         <div class="ol-crypto-verify__check">
