@@ -1128,6 +1128,8 @@ a.ol-adslot__item:hover {
   width: min(440px, 100%);
 }
 .ol-sponsor-qr {
+  display: flex;
+  justify-content: center;
   width: fit-content;
   max-width: 100%;
   margin: 4px auto 12px;
@@ -1138,7 +1140,8 @@ a.ol-adslot__item:hover {
 }
 .ol-sponsor-qr img {
   display: block;
-  width: min(220px, 100%);
+  width: 220px;
+  max-width: 100%;
   height: auto;
   border-radius: 6px;
 }

@@ -350,7 +350,9 @@ export function Markdown(props: {
           })
           window.mermaid.run({ querySelector: ".language-mermaid" })
         }
-        requestAnimationFrame(() => requestAnimationFrame(scrollToHashTarget))
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => scrollToHashTarget()),
+        )
         window.onMDRender?.()
       })
     }),
