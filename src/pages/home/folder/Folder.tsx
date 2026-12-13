@@ -5,11 +5,12 @@ import {
   Switch,
   createEffect,
   createMemo,
+  createSignal,
   lazy,
   on,
   onCleanup,
 } from "solid-js"
-import { useLink } from "~/hooks"
+import { useLink, useRouter } from "~/hooks"
 import { haveSelected, layout, local, objStore } from "~/store"
 import { ObjType } from "~/types"
 import { bus } from "~/utils"
@@ -18,6 +19,7 @@ import { Search } from "./Search"
 import { SelectionBar } from "./SelectionBar"
 import { ContextMenu } from "./context-menu"
 import { ASMRInlinePlayer, ASMRWorkView } from "../asmrone/ASMRWorkView"
+import { boxActive, listBoxEl, setListBoxEl, setShowAll } from "./listbox"
 
 const ListLayout = lazy(() => import("./List"))
 const GridLayout = lazy(() => import("./Grid"))
@@ -27,6 +29,27 @@ const TagFolders = lazy(() => import("../jmcomic/TagFolders"))
 
 const Folder = () => {
   const { rawLink } = useLink()
+  const { pathname } = useRouter()
+
+  // list box: "more below" fade, reset per folder
+  const [atEnd, setAtEnd] = createSignal(true)
+  const checkEnd = () => {
+    const el = listBoxEl()
+    if (!el) return
+    setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4)
+  }
+  createEffect(
+    on(pathname, () => {
+      setShowAll(false)
+      const el = listBoxEl()
+      if (el) el.scrollTop = 0
+    }),
+  )
+  createEffect(
+    on([() => objStore.objs.length, layout, boxActive], () =>
+      requestAnimationFrame(checkEnd),
+    ),
+  )
   const images = createMemo(() =>
     objStore.objs.filter((obj) => obj.type === ObjType.IMAGE),
   )
@@ -95,23 +118,31 @@ const Folder = () => {
       <Show when={haveSelected() && layout() !== "list" && layout() !== "grid"}>
         <SelectionBar />
       </Show>
-      <Switch>
-        <Match when={objStore.objs.some((obj) => !!obj.tag)}>
-          <TagFolders />
-        </Match>
-        <Match when={layout() === "list"}>
-          <ListLayout />
-        </Match>
-        <Match when={layout() === "grid"}>
-          <GridLayout />
-        </Match>
-        <Match when={layout() === "image"}>
-          <ImageLayout images={images()} />
-        </Match>
-        <Match when={layout() === "poster"}>
-          <PosterLayout />
-        </Match>
-      </Switch>
+      <div
+        class="ol-scrollbox"
+        ref={setListBoxEl}
+        data-active={boxActive()}
+        data-at-end={atEnd()}
+        onScroll={checkEnd}
+      >
+        <Switch>
+          <Match when={objStore.objs.some((obj) => !!obj.tag)}>
+            <TagFolders />
+          </Match>
+          <Match when={layout() === "list"}>
+            <ListLayout />
+          </Match>
+          <Match when={layout() === "grid"}>
+            <GridLayout />
+          </Match>
+          <Match when={layout() === "image"}>
+            <ImageLayout images={images()} />
+          </Match>
+          <Match when={layout() === "poster"}>
+            <PosterLayout />
+          </Match>
+        </Switch>
+      </div>
       <Pager />
       <Search />
       <ContextMenu />

@@ -68,7 +68,8 @@
     "list": "List View",
     "grid": "Grid View",
     "image": "Image View",
-    "poster": "Poster View"
+    "poster": "Poster View",
+    "list_box": "Scroll the file list in its own box"
   },
   "ad_label": "Ad",
   "nav_aria": "Current location",
@@ -419,5 +420,6 @@
     "overwrite_existing": "Overwrite existing files",
     "skip_existing": "Skip existing files",
     "merge": "Only Copy new files and subdirectories"
-  }
+  },
+  "show_all": "Show all {{count}} items"
 }

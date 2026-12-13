@@ -1,6 +1,7 @@
 import { Component, JSX, Show } from "solid-js"
 import { Dynamic } from "solid-js/web"
 import {
+  TbFold,
   TbAlertTriangle,
   TbApps,
   TbArchive,
@@ -148,6 +149,7 @@ export const IShieldCheck = make(TbShieldCheck)
 export const IShieldLock = make(TbShieldLock)
 export const IBell = make(TbBell)
 export const IVolume = make(TbVolume)
+export const IFold = make(TbFold)
 
 // ---------------------------------------------------------------------------
 // File types

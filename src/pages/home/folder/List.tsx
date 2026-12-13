@@ -1,4 +1,8 @@
-import { createWindowVirtualizer } from "@tanstack/solid-virtual"
+import {
+  createVirtualizer,
+  createWindowVirtualizer,
+  type VirtualItem,
+} from "@tanstack/solid-virtual"
 import {
   For,
   Show,
@@ -26,6 +30,13 @@ import { bus } from "~/utils"
 import { ListItem } from "./ListItem"
 import { SelectionBar } from "./SelectionBar"
 import { useSelectWithMouse } from "./helper"
+import {
+  PHONE_LIMIT,
+  boxActive,
+  listBoxEl,
+  phoneCutActive,
+  setShowAll,
+} from "./listbox"
 
 export interface SortState {
   orderBy: string
@@ -151,6 +162,100 @@ interface VisibleRowEntry {
   index: number
 }
 
+type RowVirtualizer = {
+  getTotalSize: () => number
+  getVirtualItems: () => VirtualItem[]
+  measureElement: (el: HTMLDivElement) => void
+}
+
+const VirtualRowsView = (props: {
+  rows: VisibleRowEntry[]
+  virtualizer: RowVirtualizer
+  margin: number
+  ref: (el: HTMLDivElement) => void
+}) => (
+  <div
+    ref={props.ref}
+    class="ol-nav-body ol-virtual-list"
+    role="listbox"
+    aria-multiselectable="true"
+    data-virtualized="true"
+    style={{ height: `${props.virtualizer.getTotalSize()}px` }}
+  >
+    <For each={props.virtualizer.getVirtualItems()}>
+      {(vItem) => {
+        const entry = () => props.rows[vItem.index]
+        return (
+          <Show when={entry()}>
+            {(row) => (
+              <div
+                class="ol-virtual-row"
+                data-vindex={vItem.index}
+                data-last={vItem.index === props.rows.length - 1}
+                ref={(el) =>
+                  queueMicrotask(() => props.virtualizer.measureElement(el))
+                }
+                style={{ top: `${vItem.start - props.margin}px` }}
+              >
+                <ListItem obj={row().obj} index={row().index} />
+              </div>
+            )}
+          </Show>
+        )
+      }}
+    </For>
+  </div>
+)
+
+/** Virtualized rows when the list scrolls inside its own box (目录独立滚动). */
+const BoxVirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
+  let listRef: HTMLDivElement | undefined
+  const [scrollMargin, setScrollMargin] = createSignal(0)
+
+  // distance from the top of the box's content to the first row
+  const updateScrollMargin = () => {
+    const box = listBoxEl()
+    if (!listRef || !box) return
+    const next = Math.max(
+      0,
+      Math.round(
+        listRef.getBoundingClientRect().top -
+          box.getBoundingClientRect().top +
+          box.scrollTop,
+      ),
+    )
+    if (next !== scrollMargin()) setScrollMargin(next)
+  }
+  onMount(updateScrollMargin)
+  createEffect(() => {
+    haveSelected()
+    props.rows.length
+    queueMicrotask(updateScrollMargin)
+  })
+
+  const virtualizer = createVirtualizer<HTMLDivElement, HTMLDivElement>({
+    get count() {
+      return props.rows.length
+    },
+    getScrollElement: () => listBoxEl() ?? null,
+    indexAttribute: "data-vindex",
+    estimateSize: () => 46,
+    overscan: VIRTUAL_OVERSCAN,
+    get scrollMargin() {
+      return scrollMargin()
+    },
+  })
+
+  return (
+    <VirtualRowsView
+      rows={props.rows}
+      virtualizer={virtualizer}
+      margin={scrollMargin()}
+      ref={(el) => (listRef = el)}
+    />
+  )
+}
+
 const VirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
   let listRef: HTMLDivElement | undefined
   const [scrollMargin, setScrollMargin] = createSignal(0)
@@ -209,41 +314,12 @@ const VirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
   })
 
   return (
-    <div
-      ref={listRef}
-      class="ol-nav-body ol-virtual-list"
-      role="listbox"
-      aria-multiselectable="true"
-      data-virtualized="true"
-      style={{
-        height: `${virtualizer.getTotalSize()}px`,
-      }}
-    >
-      <For each={virtualizer.getVirtualItems()}>
-        {(vItem) => {
-          const entry = () => props.rows[vItem.index]
-          return (
-            <Show when={entry()}>
-              {(row) => (
-                <div
-                  class="ol-virtual-row"
-                  data-vindex={vItem.index}
-                  data-last={vItem.index === props.rows.length - 1}
-                  ref={(el) =>
-                    queueMicrotask(() => virtualizer.measureElement(el))
-                  }
-                  style={{
-                    top: `${vItem.start - scrollMargin()}px`,
-                  }}
-                >
-                  <ListItem obj={row().obj} index={row().index} />
-                </div>
-              )}
-            </Show>
-          )
-        }}
-      </For>
-    </div>
+    <VirtualRowsView
+      rows={props.rows}
+      virtualizer={virtualizer}
+      margin={scrollMargin()}
+      ref={(el) => (listRef = el)}
+    />
   )
 }
 
@@ -290,6 +366,14 @@ const ListLayout = () => {
     return out
   })
 
+  // phones in list-box mode: first PHONE_LIMIT rows, then "show all"
+  const shownRows = createMemo(() =>
+    phoneCutActive() && visibleRows().length > PHONE_LIMIT
+      ? visibleRows().slice(0, PHONE_LIMIT)
+      : visibleRows(),
+  )
+  const isCut = () => shownRows().length < visibleRows().length
+
   return (
     <div
       onDragOver={onDragOver}
@@ -315,16 +399,30 @@ const ListLayout = () => {
         fallback={<div class="ol-empty">{t("home.empty_dir")}</div>}
       >
         <Show
-          when={visibleRows().length > VIRTUALIZE_THRESHOLD}
+          when={shownRows().length > VIRTUALIZE_THRESHOLD}
           fallback={
             <div class="ol-nav-body" role="listbox" aria-multiselectable="true">
-              <For each={visibleRows()}>
+              <For each={shownRows()}>
                 {(row) => <ListItem obj={row.obj} index={row.index} />}
               </For>
             </div>
           }
         >
-          <VirtualizedRows rows={visibleRows()} />
+          <Show
+            when={boxActive()}
+            fallback={<VirtualizedRows rows={shownRows()} />}
+          >
+            <BoxVirtualizedRows rows={shownRows()} />
+          </Show>
+        </Show>
+        <Show when={isCut()}>
+          <button
+            type="button"
+            class="ol-showall"
+            onClick={() => setShowAll(true)}
+          >
+            {t("home.show_all", { count: String(visibleRows().length) })}
+          </button>
         </Show>
       </Show>
     </div>

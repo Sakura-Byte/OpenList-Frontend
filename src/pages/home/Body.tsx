@@ -426,14 +426,7 @@ export const Body = () => {
             {(ad) => {
               const content = (
                 <>
-                  <Show
-                    when={ad.image}
-                    fallback={
-                      <span class="ol-adslot__img ol-adslot__img--placeholder">
-                        600 × 300
-                      </span>
-                    }
-                  >
+                  <Show when={ad.image}>
                     <img
                       class="ol-adslot__img"
                       src={ad.image}
@@ -453,7 +446,12 @@ export const Body = () => {
                 </>
               )
               return (
-                <div class="ol-promo-card ol-promo-card--recruit">
+                <div
+                  class={clsx(
+                    "ol-promo-card ol-promo-card--recruit",
+                    !ad.image && "ol-promo-card--recruit-text",
+                  )}
+                >
                   <Show
                     when={ad.cta_url}
                     fallback={

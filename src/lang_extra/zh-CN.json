@@ -9,7 +9,8 @@
     },
     "layouts": {
       "switch": "切换视图",
-      "poster": "海报视图"
+      "poster": "海报视图",
+      "list_box": "目录独立滚动"
     },
     "ad_label": "广告",
     "nav_aria": "当前位置",
@@ -147,7 +148,8 @@
         "poster": "海报视图"
       },
       "poster_item_size": "海报卡片宽度"
-    }
+    },
+    "show_all": "显示全部 {{count}} 项"
   },
   "jmcomic": {
     "start": "开始阅读",

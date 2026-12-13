@@ -212,6 +212,8 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
     t("home.subdir_sponsor.default_cta")
 
   const ctaUrl = () => getSetting("subdir_sponsor_cta_url") || "/#sponsor"
+  const ctaClass = () =>
+    paymentCards().length > 0 ? "ol-btn" : "ol-btn ol-btn--primary"
 
   const copySnippet = async (val: string) => {
     try {
@@ -277,7 +279,7 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
             <Show
               when={ctaUrl() !== "/#sponsor"}
               fallback={
-                <LinkWithBase class="ol-btn ol-btn--primary" href="/#sponsor">
+                <LinkWithBase class={ctaClass()} href="/#sponsor">
                   {ctaText()}
                 </LinkWithBase>
               }
@@ -286,7 +288,7 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
                 when={ctaUrl().startsWith("/")}
                 fallback={
                   <a
-                    class="ol-btn ol-btn--primary"
+                    class={ctaClass()}
                     href={ctaUrl()}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -296,7 +298,7 @@ export const SubdirSponsorPanel = (props: { hasCurrentReadme: boolean }) => {
                   </a>
                 }
               >
-                <LinkWithBase class="ol-btn ol-btn--primary" href={ctaUrl()}>
+                <LinkWithBase class={ctaClass()} href={ctaUrl()}>
                   {ctaText()}
                 </LinkWithBase>
               </Show>
