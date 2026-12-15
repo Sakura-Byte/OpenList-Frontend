@@ -123,6 +123,16 @@ const Search = () => {
     isSubmittedView() ? remoteResults() : localSuggestions(),
   )
 
+  const hasSearchRow = createMemo(
+    () => Boolean(trimmedKeywords()) && !isSubmittedView() && searchEnabled(),
+  )
+  const rowOffset = createMemo(() => (hasSearchRow() ? 1 : 0))
+  const enterAction = createMemo<"search" | "open" | null>(() => {
+    if (isSubmittedView() && errorMsg()) return "search"
+    if (hasSearchRow() && active() === 0) return "search"
+    return displayResults()[active() - rowOffset()] ? "open" : null
+  })
+
   const cancelInFlight = () => {
     abortController?.abort()
     abortController = undefined
@@ -311,7 +321,8 @@ const Search = () => {
 
   const onInputKeyDown = (e: KeyboardEvent) => {
     const list = displayResults()
-    const n = list.length
+    const offset = rowOffset()
+    const n = list.length + offset
     if (e.key === "ArrowDown") {
       e.preventDefault()
       setActive((i) => (n ? (i + 1) % n : 0))
@@ -321,11 +332,12 @@ const Search = () => {
     } else if (e.key === "Enter") {
       if (e.isComposing || composing) return
       e.preventDefault()
-      const q = trimmedKeywords()
-      if (q && (!isSubmittedView() || errorMsg()) && searchEnabled()) {
+      if (isSubmittedView() && errorMsg() && searchEnabled()) {
         submitSearch()
-      } else if ((isSubmittedView() || !q) && n > 0) {
-        selectNode(list[active()])
+      } else if (hasSearchRow() && active() === 0) {
+        submitSearch()
+      } else {
+        selectNode(list[active() - offset])
       }
     } else if (e.key === "Tab") {
       e.preventDefault()
@@ -457,132 +469,137 @@ const Search = () => {
             </div>
 
             <div class="ol-palette__list" role="listbox" ref={listEl}>
-              <Show
-                when={!trimmedKeywords() || searchEnabled()}
-                fallback={
-                  <div class="ol-empty">{t("home.search.disabled_hint")}</div>
-                }
-              >
-                <Show when={errorMsg()}>
-                  <div
-                    class="ol-palette__error"
-                    data-rate-limit={errorIsRateLimit()}
-                    role="alert"
-                  >
-                    <span>{errorMsg()}</span>
-                    <button type="button" class="ol-btn" onClick={submitSearch}>
-                      {t("home.search.submit")}
-                    </button>
+              <Show when={trimmedKeywords() && !searchEnabled()}>
+                <div
+                  class={
+                    localSuggestions().length > 0
+                      ? "ol-palette__section-label"
+                      : "ol-empty"
+                  }
+                >
+                  {t("home.search.disabled_hint")}
+                </div>
+              </Show>
+              <Show when={errorMsg()}>
+                <div
+                  class="ol-palette__error"
+                  data-rate-limit={errorIsRateLimit()}
+                  role="alert"
+                >
+                  <span>{errorMsg()}</span>
+                  <button type="button" class="ol-btn" onClick={submitSearch}>
+                    {t("home.search.submit")}
+                  </button>
+                </div>
+              </Show>
+
+              <Show when={hasSearchRow()}>
+                <button
+                  type="button"
+                  class="ol-palette__prompt"
+                  role="option"
+                  data-hit-index={0}
+                  data-active={active() === 0}
+                  aria-selected={active() === 0}
+                  onMouseMove={() => setActive(0)}
+                  onClick={submitSearch}
+                >
+                  <ISearch size={15} />
+                  <span class="ol-palette__prompt-text">
+                    {t("home.search.search_all", { query: trimmedKeywords() })}
+                  </span>
+                  <kbd class="ol-kbd">Enter</kbd>
+                </button>
+                <Show when={localSuggestions().length > 0}>
+                  <div class="ol-palette__section-label">
+                    {t("home.search.local_matches")}
                   </div>
                 </Show>
+              </Show>
 
+              <Show
+                when={!loading()}
+                fallback={
+                  <div class="ol-empty">{t("home.search.searching")}</div>
+                }
+              >
                 <Show
-                  when={
-                    trimmedKeywords() && !isSubmittedView() && searchEnabled()
-                  }
-                >
-                  <button
-                    type="button"
-                    class="ol-palette__prompt"
-                    onClick={submitSearch}
-                  >
-                    <ISearch size={15} />
-                    <span>{t("home.search.press_enter_hint")}</span>
-                  </button>
-                  <Show when={localSuggestions().length > 0}>
-                    <div class="ol-palette__section-label">
-                      {t("home.search.local_matches")}
-                    </div>
-                  </Show>
-                </Show>
-
-                <Show
-                  when={!loading()}
+                  when={displayResults().length > 0}
                   fallback={
-                    <div class="ol-empty">{t("home.search.searching")}</div>
-                  }
-                >
-                  <Show
-                    when={displayResults().length > 0}
-                    fallback={
-                      <Show
-                        when={
-                          !trimmedKeywords() ||
-                          (isSubmittedView() && !errorMsg())
-                        }
-                      >
-                        <div class="ol-empty">{t("home.search.no_result")}</div>
-                      </Show>
-                    }
-                  >
-                    <For each={displayResults()}>
-                      {(item, i) => (
-                        <a
-                          class="ol-hit"
-                          role="option"
-                          href={joinBase(
-                            isSubmittedView()
-                              ? `${item.path}?from=search`
-                              : item.path,
-                          )}
-                          data-hit-index={i()}
-                          data-active={active() === i()}
-                          aria-selected={active() === i()}
-                          onMouseMove={() => setActive(i())}
-                          onMouseEnter={() => setPathAs(item.path, item.is_dir)}
-                          onClick={(e) => {
-                            if (
-                              e.button === 0 &&
-                              !e.ctrlKey &&
-                              !e.metaKey &&
-                              !e.shiftKey
-                            ) {
-                              e.preventDefault()
-                              selectNode(item)
-                            }
-                          }}
-                        >
-                          <FileIcon
-                            kind={fileKind(item.name, item.is_dir, item.type)}
-                            size={20}
-                          />
-                          <span class="ol-hit__text">
-                            <span class="ol-hit__name">
-                              <For each={highlightName(item.name, keywords())}>
-                                {(seg) =>
-                                  seg.m ? <mark>{seg.t}</mark> : seg.t
-                                }
-                              </For>
-                            </span>
-                            <span class="ol-hit__path">{item.parent}</span>
-                          </span>
-                          <Show when={!item.is_dir && item.size > 0}>
-                            <span class="ol-hit__size">
-                              {getFileSize(item.size)}
-                            </span>
-                          </Show>
-                        </a>
-                      )}
-                    </For>
                     <Show
                       when={
-                        isSubmittedView() &&
-                        !loading() &&
-                        !errorMsg() &&
-                        remoteResults().length < total()
+                        !trimmedKeywords() || (isSubmittedView() && !errorMsg())
                       }
                     >
-                      <button
-                        type="button"
-                        class="ol-btn ol-palette__more"
-                        disabled={loadingMore()}
-                        onClick={loadMore}
-                      >
-                        {loadingMore()
-                          ? t("home.search.searching")
-                          : t("home.load_more")}
-                      </button>
+                      <div class="ol-empty">{t("home.search.no_result")}</div>
                     </Show>
+                  }
+                >
+                  <For each={displayResults()}>
+                    {(item, i) => (
+                      <a
+                        class="ol-hit"
+                        role="option"
+                        href={joinBase(
+                          isSubmittedView()
+                            ? `${item.path}?from=search`
+                            : item.path,
+                        )}
+                        data-hit-index={i() + rowOffset()}
+                        data-active={active() === i() + rowOffset()}
+                        aria-selected={active() === i() + rowOffset()}
+                        onMouseMove={() => setActive(i() + rowOffset())}
+                        onMouseEnter={() => setPathAs(item.path, item.is_dir)}
+                        onClick={(e) => {
+                          if (
+                            e.button === 0 &&
+                            !e.ctrlKey &&
+                            !e.metaKey &&
+                            !e.shiftKey
+                          ) {
+                            e.preventDefault()
+                            selectNode(item)
+                          }
+                        }}
+                      >
+                        <FileIcon
+                          kind={fileKind(item.name, item.is_dir, item.type)}
+                          size={20}
+                        />
+                        <span class="ol-hit__text">
+                          <span class="ol-hit__name">
+                            <For each={highlightName(item.name, keywords())}>
+                              {(seg) => (seg.m ? <mark>{seg.t}</mark> : seg.t)}
+                            </For>
+                          </span>
+                          <span class="ol-hit__path">{item.parent}</span>
+                        </span>
+                        <Show when={!item.is_dir && item.size > 0}>
+                          <span class="ol-hit__size">
+                            {getFileSize(item.size)}
+                          </span>
+                        </Show>
+                      </a>
+                    )}
+                  </For>
+                  <Show
+                    when={
+                      isSubmittedView() &&
+                      !loading() &&
+                      !errorMsg() &&
+                      remoteResults().length < total()
+                    }
+                  >
+                    <button
+                      type="button"
+                      class="ol-btn ol-palette__more"
+                      disabled={loadingMore()}
+                      onClick={loadMore}
+                    >
+                      {loadingMore()
+                        ? t("home.search.searching")
+                        : t("home.load_more")}
+                    </button>
                   </Show>
                 </Show>
               </Show>
@@ -592,15 +609,25 @@ const Search = () => {
               <span>
                 <kbd class="ol-kbd">↑</kbd>
                 <kbd class="ol-kbd">↓</kbd>
+                {t("home.search.hint_select")}
               </span>
-              <span>
-                <kbd class="ol-kbd">Enter</kbd>
-              </span>
+              <Show when={enterAction()}>
+                {(a) => (
+                  <span>
+                    <kbd class="ol-kbd">Enter</kbd>
+                    {a() === "search"
+                      ? t("home.search.submit")
+                      : t("home.search.open")}
+                  </span>
+                )}
+              </Show>
               <span>
                 <kbd class="ol-kbd">Tab</kbd>
+                {t("home.search.hint_scope")}
               </span>
               <span>
                 <kbd class="ol-kbd">Esc</kbd>
+                {t("home.search.close")}
               </span>
             </div>
           </div>

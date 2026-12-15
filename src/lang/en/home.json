@@ -389,7 +389,10 @@
     "total_count": "{{count}} results",
     "rate_limited": "Too many search requests. Please wait a moment and try again.",
     "failed": "Search failed: {{msg}}",
-    "press_enter_hint": "Tap Search or press Enter to search all folders",
+    "search_all": "Search all folders for \"{{query}}\"",
+    "open": "Open",
+    "hint_select": "Select",
+    "hint_scope": "Switch scope",
     "local_matches": "Quick matches in current folder",
     "scopes": {
       "all": "All",

@@ -337,7 +337,10 @@
     "total_count": "共 {{count}} 条",
     "rate_limited": "搜索请求过于频繁，请稍候几秒再试",
     "failed": "搜索失败：{{msg}}",
-    "press_enter_hint": "点击搜索或按回车检索全部目录",
+    "search_all": "在全部目录中搜索“{{query}}”",
+    "open": "打开",
+    "hint_select": "选择",
+    "hint_scope": "切换范围",
     "local_matches": "当前目录快速匹配",
     "scopes": {
       "all": "全部",

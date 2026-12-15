@@ -340,7 +340,10 @@
     "total_count": "총 {{count}}개 결과",
     "rate_limited": "검색 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
     "failed": "검색 실패: {{msg}}",
-    "press_enter_hint": "검색을 누르거나 Enter 키를 눌러 모든 폴더를 검색하세요",
+    "search_all": "모든 폴더에서 \"{{query}}\" 검색",
+    "open": "열기",
+    "hint_select": "선택",
+    "hint_scope": "범위 전환",
     "local_matches": "현재 폴더 내 빠른 일치 항목",
     "scopes": {
       "all": "전체",
