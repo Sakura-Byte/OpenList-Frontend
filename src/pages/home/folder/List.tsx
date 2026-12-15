@@ -211,6 +211,7 @@ const VirtualRowsView = (props: {
 const BoxVirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
   let listRef: HTMLDivElement | undefined
   const [scrollMargin, setScrollMargin] = createSignal(0)
+  const [readyTick, setReadyTick] = createSignal(0)
 
   // distance from the top of the box's content to the first row
   const updateScrollMargin = () => {
@@ -226,10 +227,10 @@ const BoxVirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
     )
     if (next !== scrollMargin()) setScrollMargin(next)
   }
-  onMount(updateScrollMargin)
   createEffect(() => {
     haveSelected()
     props.rows.length
+    listBoxEl()
     queueMicrotask(updateScrollMargin)
   })
 
@@ -237,13 +238,31 @@ const BoxVirtualizedRows = (props: { rows: VisibleRowEntry[] }) => {
     get count() {
       return props.rows.length
     },
-    getScrollElement: () => listBoxEl() ?? null,
+    getScrollElement: () => {
+      readyTick()
+      const el = listBoxEl()
+      return el && el.isConnected && el.ownerDocument?.defaultView ? el : null
+    },
     indexAttribute: "data-vindex",
     estimateSize: () => 46,
     overscan: VIRTUAL_OVERSCAN,
     get scrollMargin() {
       return scrollMargin()
     },
+  })
+
+  onMount(() => {
+    updateScrollMargin()
+    if (!virtualizer.scrollElement) {
+      setReadyTick((n) => n + 1)
+    }
+    const rafId = requestAnimationFrame(() => {
+      updateScrollMargin()
+      if (!virtualizer.scrollElement) {
+        setReadyTick((n) => n + 1)
+      }
+    })
+    onCleanup(() => cancelAnimationFrame(rafId))
   })
 
   return (

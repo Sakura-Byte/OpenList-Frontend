@@ -9,6 +9,7 @@ import {
   lazy,
   on,
   onCleanup,
+  onMount,
 } from "solid-js"
 import { useLink, useRouter } from "~/hooks"
 import { haveSelected, layout, local, objStore } from "~/store"
@@ -30,6 +31,7 @@ const TagFolders = lazy(() => import("../jmcomic/TagFolders"))
 const Folder = () => {
   const { rawLink } = useLink()
   const { pathname } = useRouter()
+  let boxRef: HTMLDivElement | undefined
 
   // list box: "more below" fade, reset per folder
   const [atEnd, setAtEnd] = createSignal(true)
@@ -38,6 +40,12 @@ const Folder = () => {
     if (!el) return
     setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 4)
   }
+  onMount(() => {
+    if (boxRef) {
+      setListBoxEl(boxRef)
+      requestAnimationFrame(checkEnd)
+    }
+  })
   createEffect(
     on(pathname, () => {
       setShowAll(false)
@@ -109,6 +117,9 @@ const Folder = () => {
   onCleanup(() => {
     bus.off("gallery", onGallery)
     dynamicGallery?.destroy()
+    if (listBoxEl() === boxRef) {
+      setListBoxEl(undefined)
+    }
   })
 
   return (
@@ -120,7 +131,7 @@ const Folder = () => {
       </Show>
       <div
         class="ol-scrollbox"
-        ref={setListBoxEl}
+        ref={(el) => (boxRef = el)}
         data-active={boxActive()}
         data-at-end={atEnd()}
         onScroll={checkEnd}
