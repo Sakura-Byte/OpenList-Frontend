@@ -37,7 +37,11 @@ export type SearchNode = {
   type: number
 }
 
-export type FsSearchResp = PageResp<SearchNode>
+export type FsSearchResp = Resp<{
+  content: SearchNode[]
+  total: number
+  partial?: boolean
+}>
 
 export interface ClientOffload {
   provider: "transferit"

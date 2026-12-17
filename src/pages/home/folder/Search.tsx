@@ -73,6 +73,7 @@ const Search = () => {
   const [remoteResults, setRemoteResults] = createSignal<SearchNode[]>([])
   const [page, setPage] = createSignal(1)
   const [total, setTotal] = createSignal(0)
+  const [partial, setPartial] = createSignal(false)
   const [loading, setLoading] = createSignal(false)
   const [loadingMore, setLoadingMore] = createSignal(false)
   const [errorMsg, setErrorMsg] = createSignal<string | null>(null)
@@ -240,16 +241,17 @@ const Search = () => {
         resp,
         (data) => {
           const content = data.content ?? []
+          const base = (me().base_path || "").replace(/\/+$/, "")
           content.forEach((node) => {
-            if (me().base_path && node.parent.startsWith(me().base_path)) {
-              const pattern = new RegExp("^" + me().base_path)
-              node.parent = node.parent.replace(pattern, "") || "/"
-              if (!node.parent.startsWith("/")) {
-                node.parent = "/" + node.parent
-              }
+            if (
+              base &&
+              (node.parent === base || node.parent.startsWith(base + "/"))
+            ) {
+              node.parent = node.parent.slice(base.length) || "/"
             }
             node.path = encodePath(pathJoin(node.parent, node.name))
           })
+          setPartial(data.partial === true)
           setTotal(typeof data.total === "number" ? data.total : content.length)
           setPage(targetPage)
           if (append) {
@@ -463,7 +465,9 @@ const Search = () => {
                 }
               >
                 <span class="ol-palette__count ol-tabular">
-                  {t("home.search.total_count", { count: String(total()) })}
+                  {t("home.search.total_count", {
+                    count: String(total()) + (partial() ? "+" : ""),
+                  })}
                 </span>
               </Show>
             </div>
